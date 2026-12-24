@@ -152,7 +152,12 @@ class DatabaseCubit extends Cubit<DatabaseState> {
     }
 
     // Manual migration check - ensures schema is up to date even for restored backups
-    await _ensureSchemaUpToDate();
+    try {
+      await _ensureSchemaUpToDate();
+    } catch (e) {
+      emit(ErrorDatabaseState('Database schema update failed: $e'));
+      return;
+    }
 
     await database?.execute('PRAGMA foreign_keys = ON');
 
@@ -167,33 +172,29 @@ class DatabaseCubit extends Cubit<DatabaseState> {
   /// Manually check and update schema if needed
   /// This is necessary because restored backups might not trigger onUpgrade
   Future<void> _ensureSchemaUpToDate() async {
-    try {
-      // Check if description column exists in training table
-      final result = await database!.rawQuery('PRAGMA table_info(training)');
-      final hasDescription = result.any(
-        (column) => column['name'] == 'description',
+    // Check if description column exists in training table
+    final result = await database!.rawQuery('PRAGMA table_info(training)');
+    final hasDescription = result.any(
+      (column) => column['name'] == 'description',
+    );
+
+    if (!hasDescription) {
+      debugPrint('⚠️ Missing description column, adding it now...');
+      await database!.execute(
+        'ALTER TABLE ${getDatabaseTable(DatabaseTablesEnum.training)} ADD COLUMN description TEXT',
       );
+      debugPrint('✅ Description column added successfully');
+    }
 
-      if (!hasDescription) {
-        debugPrint('⚠️ Missing description column, adding it now...');
-        await database!.execute(
-          'ALTER TABLE ${getDatabaseTable(DatabaseTablesEnum.training)} ADD COLUMN description TEXT',
-        );
-        debugPrint('✅ Description column added successfully');
-      }
+    // Check if goal table exists
+    final tables = await database!.rawQuery(
+      "SELECT name FROM sqlite_master WHERE type='table' AND name='goal'",
+    );
 
-      // Check if goal table exists
-      final tables = await database!.rawQuery(
-        "SELECT name FROM sqlite_master WHERE type='table' AND name='goal'",
-      );
-
-      if (tables.isEmpty) {
-        debugPrint('⚠️ Missing goal table, creating it now...');
-        await database!.execute(createGoalTableQuery);
-        debugPrint('✅ Goal table created successfully');
-      }
-    } catch (e) {
-      debugPrint('Error ensuring schema is up to date: $e');
+    if (tables.isEmpty) {
+      debugPrint('⚠️ Missing goal table, creating it now...');
+      await database!.execute(createGoalTableQuery);
+      debugPrint('✅ Goal table created successfully');
     }
   }
 
