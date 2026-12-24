@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:fitsanny/bloc/database/backup_or_throw.dart';
 import 'package:fitsanny/bloc/database/database_cubit.dart';
 import 'package:fitsanny/model/exercise_name.dart';
 import 'package:fitsanny/repositories/exercise_name_repository.dart';
@@ -42,7 +43,7 @@ class ExerciseNameCubit extends Cubit<ExerciseNamesState> {
 
     // The name is saved either way; a failed backup is reported to the caller only.
     try {
-      await _backupDatabase();
+      await backupOrThrow(_fileService, _databaseCubit);
     } catch (e) {
       debugPrint('Exercise saved locally, but backup failed: $e');
       onBackupFailed?.call();
@@ -56,13 +57,6 @@ class ExerciseNameCubit extends Cubit<ExerciseNamesState> {
     } catch (e) {
       emit(ExerciseNamesError('Failed to load exercise names: $e'));
     }
-  }
-
-  Future<void> _backupDatabase() async {
-    final backedUp = await _fileService.backupDatabase(
-      await _databaseCubit.databasePath,
-    );
-    if (!backedUp) throw StateError('Backup storage is unavailable');
   }
 }
 

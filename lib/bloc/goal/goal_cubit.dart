@@ -1,3 +1,4 @@
+import 'package:fitsanny/bloc/database/backup_or_throw.dart';
 import 'package:fitsanny/bloc/database/database_cubit.dart';
 import 'package:fitsanny/bloc/goal/goal_state.dart';
 import 'package:fitsanny/model/goal.dart';
@@ -28,7 +29,7 @@ class GoalCubit extends Cubit<GoalState> {
     try {
       await _goalRepository.insertGoal(goal);
       saved = true;
-      await _backupDatabase();
+      await backupOrThrow(_fileService, _databaseCubit);
       await loadGoals();
     } catch (e) {
       emit(
@@ -42,7 +43,7 @@ class GoalCubit extends Cubit<GoalState> {
     try {
       await _goalRepository.updateGoal(goal);
       saved = true;
-      await _backupDatabase();
+      await backupOrThrow(_fileService, _databaseCubit);
       await loadGoals();
     } catch (e) {
       emit(
@@ -56,19 +57,12 @@ class GoalCubit extends Cubit<GoalState> {
     try {
       await _goalRepository.deleteGoal(id);
       saved = true;
-      await _backupDatabase();
+      await backupOrThrow(_fileService, _databaseCubit);
       await loadGoals();
     } catch (e) {
       emit(
         GoalError(saved ? 'Goal saved, but backup failed: $e' : e.toString()),
       );
     }
-  }
-
-  Future<void> _backupDatabase() async {
-    final backedUp = await _fileService.backupDatabase(
-      await _databaseCubit.databasePath,
-    );
-    if (!backedUp) throw StateError('Backup storage is unavailable');
   }
 }

@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter/foundation.dart';
+import 'package:fitsanny/bloc/database/backup_or_throw.dart';
 import 'package:fitsanny/bloc/database/database_cubit.dart';
 import 'package:fitsanny/model/log.dart';
 import 'package:fitsanny/model/set.dart';
@@ -81,7 +82,7 @@ class LogCubit extends Cubit<LogState> {
       saved = true;
 
       await _reload();
-      await _backupDatabase();
+      await backupOrThrow(_fileService, _databaseCubit);
       onComplete?.call(true, data: newLogs);
     } catch (e) {
       if (saved) {
@@ -106,7 +107,7 @@ class LogCubit extends Cubit<LogState> {
       saved = true;
 
       await _reload();
-      await _backupDatabase();
+      await backupOrThrow(_fileService, _databaseCubit);
       onComplete?.call(true);
     } catch (e) {
       if (saved) {
@@ -118,13 +119,6 @@ class LogCubit extends Cubit<LogState> {
         emit(LogError('Failed to update log: $e'));
       }
     }
-  }
-
-  Future<void> _backupDatabase() async {
-    final backedUp = await _fileService.backupDatabase(
-      await _databaseCubit.databasePath,
-    );
-    if (!backedUp) throw StateError('Backup storage is unavailable');
   }
 
   Future<List<Set>> getLatestSetsForExerciseName(int exerciseNameId) async {
