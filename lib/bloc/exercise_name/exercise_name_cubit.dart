@@ -27,22 +27,39 @@ class ExerciseNameCubit extends Cubit<ExerciseNamesState> {
   }
 
   Future<void> addExerciseName(String name, {Function(int)? onComplete}) async {
+    var saved = false;
+    int? insertedId;
     try {
       // Add the new exercise name and get inserted id
-      final insertedId = await _exerciseNameRepository.addExerciseName(name);
+      insertedId = await _exerciseNameRepository.addExerciseName(name);
+      saved = true;
+      await _backupDatabase();
+    } catch (e) {
+      emit(
+        ExerciseNamesError(
+          saved
+              ? 'Exercise saved locally, but backup failed: $e'
+              : 'Failed to add exercise name: $e',
+        ),
+      );
+      if (!saved) return;
+    }
 
-      // Immediately fetch the updated list and emit new state
+    try {
+      // Fetch the updated list, then hand the new id to the caller
       final exerciseNames = await _exerciseNameRepository.getExerciseNames();
       emit(ExerciseNamesLoaded(exerciseNames));
-
-      // Notify caller about the newly created id
-      onComplete?.call(insertedId);
-
-      // Trigger backup
-      _fileService.backupDatabase(await _databaseCubit.databasePath);
+      onComplete?.call(insertedId!);
     } catch (e) {
-      emit(ExerciseNamesError('Failed to add exercise name: $e'));
+      emit(ExerciseNamesError('Failed to load exercise names: $e'));
     }
+  }
+
+  Future<void> _backupDatabase() async {
+    final backedUp = await _fileService.backupDatabase(
+      await _databaseCubit.databasePath,
+    );
+    if (!backedUp) throw StateError('Backup storage is unavailable');
   }
 }
 
