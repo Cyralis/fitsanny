@@ -150,13 +150,12 @@ jobs:
           keytool -certreq "${store[@]}" -alias "$ANDROID_KEY_ALIAS" -keypass:env ANDROID_KEY_PASSWORD >/dev/null 2>&1 </dev/null ||
             fail "cannot use the signing key: check ANDROID_KEY_PASSWORD"
 
-      # Empty on push, so the build name then comes from pubspec.yaml.
       - name: Build release APK
         env:
           VERSION: ${{ inputs.version }}
         run: |
           flutter pub get
-          flutter build apk --release --no-pub --build-number="$GITHUB_RUN_NUMBER" ${VERSION:+--build-name="$VERSION"}
+          flutter build apk --release --no-pub --build-number="$GITHUB_RUN_NUMBER" --build-name="$VERSION"
 
       - name: Name the APK
         id: apk
