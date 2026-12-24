@@ -139,6 +139,14 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get deletedBackupFailed =>
+      'Training gelöscht, aber das Backup ist fehlgeschlagen.';
+
+  @override
+  String get exerciseSavedBackupFailed =>
+      'Übung gespeichert, aber das Backup ist fehlgeschlagen.';
+
+  @override
   String get homeTooltip => 'Startseite';
 
   @override

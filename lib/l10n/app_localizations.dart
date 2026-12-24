@@ -310,6 +310,18 @@ abstract class AppLocalizations {
   /// **'Error: {message}'**
   String errorPrefix(String message);
 
+  /// No description provided for @deletedBackupFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Training deleted, but the backup failed.'**
+  String get deletedBackupFailed;
+
+  /// No description provided for @exerciseSavedBackupFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Exercise saved, but the backup failed.'**
+  String get exerciseSavedBackupFailed;
+
   /// No description provided for @homeTooltip.
   ///
   /// In en, this message translates to:

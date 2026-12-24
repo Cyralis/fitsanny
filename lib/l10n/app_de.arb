@@ -35,6 +35,8 @@
   "kgsLabel": "Gewicht (kg)",
   "repsLabel": "Wdh.",
   "errorPrefix": "Fehler: {message}",
+  "deletedBackupFailed": "Training gelöscht, aber das Backup ist fehlgeschlagen.",
+  "exerciseSavedBackupFailed": "Übung gespeichert, aber das Backup ist fehlgeschlagen.",
   "homeTooltip": "Startseite",
   "trainingTooltip": "Training",
   "logTooltip": "Protokoll",
