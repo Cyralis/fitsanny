@@ -11,7 +11,7 @@ import 'package:sqflite/sqflite.dart';
 part 'database_state.dart';
 
 class DatabaseCubit extends Cubit<DatabaseState> {
-  static const int _version = 6;
+  static const int version = 6;
   static const String _dbName = 'fitsanny.db';
 
   DatabaseCubit() : super(InitialDatabaseState());
@@ -54,7 +54,7 @@ class DatabaseCubit extends Cubit<DatabaseState> {
     try {
       database = await openDatabase(
         databasePath,
-        version: _version,
+        version: version,
         onCreate: (db, version) async {
           // Create all tables
           await db.execute(createExerciseNameTableQuery);
@@ -65,86 +65,7 @@ class DatabaseCubit extends Cubit<DatabaseState> {
           await db.execute(createSetTableQuery);
           await db.execute(createGoalTableQuery);
         },
-        onUpgrade: (db, oldVersion, newVersion) async {
-          debugPrint(
-            '🔄 [DatabaseCubit] Upgrading database from version $oldVersion to $newVersion',
-          );
-
-          try {
-            // Version 2: Add description column to training table
-            if (oldVersion < 2) {
-              debugPrint(
-                '🟠 [DatabaseCubit] Upgrading to version 2: adding description column',
-              );
-              // Check if column exists before adding
-              final trainingColumns = await db.rawQuery(
-                'PRAGMA table_info(training)',
-              );
-              final hasDescription = trainingColumns.any(
-                (col) => col['name'] == 'description',
-              );
-
-              if (!hasDescription) {
-                await db.execute(
-                  'ALTER TABLE ${getDatabaseTable(DatabaseTablesEnum.training)} ADD COLUMN description TEXT',
-                );
-              } else {
-                debugPrint(
-                  '🟠 [DatabaseCubit] Description column already exists, skipping',
-                );
-              }
-            }
-
-            // Version 3: Create goal table
-            if (oldVersion < 3) {
-              debugPrint(
-                '🟠 [DatabaseCubit] Upgrading to version 3: creating goal table',
-              );
-              // Check if table exists before creating
-              final tables = await db.rawQuery(
-                "SELECT name FROM sqlite_master WHERE type='table' AND name='goal'",
-              );
-
-              if (tables.isEmpty) {
-                await db.execute(createGoalTableQuery);
-              } else {}
-            }
-
-            // Version 4: Add target_type column to goal table
-            if (oldVersion < 4) {
-              debugPrint(
-                '🟠 [DatabaseCubit] Upgrading to version 4: adding target_type column',
-              );
-              // Check if column exists before adding
-              final goalColumns = await db.rawQuery('PRAGMA table_info(goal)');
-              final hasTargetType = goalColumns.any(
-                (col) => col['name'] == 'target_type',
-              );
-
-              if (!hasTargetType) {
-                await db.execute(
-                  "ALTER TABLE ${getDatabaseTable(DatabaseTablesEnum.goal)} ADD COLUMN target_type TEXT DEFAULT 'weight'",
-                );
-              } else {
-                debugPrint(
-                  '🟠 [DatabaseCubit] target_type column already exists, skipping',
-                );
-              }
-            }
-
-            // Version 5: goals use exercise-name IDs and log sets cascade on delete.
-            if (oldVersion < 5) {
-              await migrateDatabaseToVersion5(db);
-            }
-
-            // Version 6: persist order and planned set count per routine exercise.
-            if (oldVersion < 6) {
-              await migrateDatabaseToVersion6(db);
-            }
-          } catch (e) {
-            rethrow;
-          }
-        },
+        onUpgrade: upgradeDatabase,
       );
     } catch (e) {
       emit(ErrorDatabaseState('Database initialization failed: $e'));
@@ -211,6 +132,86 @@ class DatabaseCubit extends Cubit<DatabaseState> {
   }
 
   Future<void> _insertDefaultExercises() => insertDefaultExercises(database!);
+}
+
+/// The `onUpgrade` callback of the app database, top-level so tests can run it.
+Future<void> upgradeDatabase(
+  Database db,
+  int oldVersion,
+  int newVersion,
+) async {
+  debugPrint(
+    '🔄 [DatabaseCubit] Upgrading database from version $oldVersion to $newVersion',
+  );
+
+  // Version 2: Add description column to training table
+  if (oldVersion < 2) {
+    debugPrint(
+      '🟠 [DatabaseCubit] Upgrading to version 2: adding description column',
+    );
+    // Check if column exists before adding
+    final trainingColumns = await db.rawQuery('PRAGMA table_info(training)');
+    final hasDescription = trainingColumns.any(
+      (col) => col['name'] == 'description',
+    );
+
+    if (!hasDescription) {
+      await db.execute(
+        'ALTER TABLE ${getDatabaseTable(DatabaseTablesEnum.training)} ADD COLUMN description TEXT',
+      );
+    } else {
+      debugPrint(
+        '🟠 [DatabaseCubit] Description column already exists, skipping',
+      );
+    }
+  }
+
+  // Version 3: Create goal table
+  if (oldVersion < 3) {
+    debugPrint(
+      '🟠 [DatabaseCubit] Upgrading to version 3: creating goal table',
+    );
+    // Check if table exists before creating
+    final tables = await db.rawQuery(
+      "SELECT name FROM sqlite_master WHERE type='table' AND name='goal'",
+    );
+
+    if (tables.isEmpty) {
+      await db.execute(createGoalTableQuery);
+    } else {}
+  }
+
+  // Version 4: Add target_type column to goal table
+  if (oldVersion < 4) {
+    debugPrint(
+      '🟠 [DatabaseCubit] Upgrading to version 4: adding target_type column',
+    );
+    // Check if column exists before adding
+    final goalColumns = await db.rawQuery('PRAGMA table_info(goal)');
+    final hasTargetType = goalColumns.any(
+      (col) => col['name'] == 'target_type',
+    );
+
+    if (!hasTargetType) {
+      await db.execute(
+        "ALTER TABLE ${getDatabaseTable(DatabaseTablesEnum.goal)} ADD COLUMN target_type TEXT DEFAULT 'weight'",
+      );
+    } else {
+      debugPrint(
+        '🟠 [DatabaseCubit] target_type column already exists, skipping',
+      );
+    }
+  }
+
+  // Version 5: goals use exercise-name IDs and log sets cascade on delete.
+  if (oldVersion < 5) {
+    await migrateDatabaseToVersion5(db);
+  }
+
+  // Version 6: persist order and planned set count per routine exercise.
+  if (oldVersion < 6) {
+    await migrateDatabaseToVersion6(db);
+  }
 }
 
 Future<void> insertDefaultExercises(Database db) async {
