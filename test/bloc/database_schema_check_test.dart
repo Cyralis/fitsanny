@@ -72,4 +72,40 @@ void main() {
 
     expect(cubit.state, isA<LoadedDatabaseState>());
   });
+
+  test('missing migration columns are added and rows are kept', () async {
+    await createDatabase([
+      createExerciseNameTableQuery,
+      createExerciseTableQuery,
+      'CREATE TABLE training(id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT)',
+      'CREATE TABLE training_exercises(training_id INTEGER, exercise_id INTEGER)',
+      createLoggerTableQuery,
+      createSetTableQuery,
+      'CREATE TABLE goal(id INTEGER PRIMARY KEY AUTOINCREMENT, '
+          'exercise_id INTEGER, reps INTEGER, kgs REAL)',
+      "INSERT INTO training (id, title) VALUES (1, 'Push')",
+      'INSERT INTO training_exercises VALUES (1, 7)',
+      'INSERT INTO goal (id, reps, kgs) VALUES (1, 5, 100.0)',
+    ]);
+
+    await cubit.initializeDatabase();
+
+    expect(cubit.state, isA<LoadedDatabaseState>());
+    final database = cubit.database!;
+    expect(await database.query('training'), [
+      {'id': 1, 'title': 'Push', 'description': null},
+    ]);
+    expect(await database.query('training_exercises'), [
+      {'training_id': 1, 'exercise_id': 7, 'position': 0, 'planned_sets': 3},
+    ]);
+    expect(await database.query('goal'), [
+      {
+        'id': 1,
+        'exercise_id': null,
+        'reps': 5,
+        'kgs': 100.0,
+        'target_type': 'weight',
+      },
+    ]);
+  });
 }
