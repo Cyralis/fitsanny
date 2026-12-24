@@ -148,8 +148,10 @@ class _LoggerDetailsState extends State<LoggerDetails> {
                           ...setsGroupedByExerciseId.entries.map((entry) {
                             final exerciseId = entry.key;
                             final sets = entry.value;
+                            // Null once removed from the training; the card
+                            // stays so that saving keeps its sets.
                             final exercise = loggerState.training!.exercises
-                                .firstWhere((e) => e.id == exerciseId);
+                                .firstWhereOrNull((e) => e.id == exerciseId);
 
                             return Card(
                               child: Padding(
@@ -161,7 +163,7 @@ class _LoggerDetailsState extends State<LoggerDetails> {
                                   spacing: AppSpacing.sm,
                                   children: [
                                     Text(
-                                      exercise.exerciseName ??
+                                      exercise?.exerciseName ??
                                           l10n.unknownExercise,
                                       style: theme.textTheme.titleMedium
                                           ?.copyWith(
@@ -223,10 +225,12 @@ class _LoggerDetailsState extends State<LoggerDetails> {
                                                       exerciseId: exerciseId,
                                                       reps:
                                                           lastSet?.reps ??
-                                                          exercise.reps,
+                                                          exercise?.reps ??
+                                                          0,
                                                       kgs:
                                                           lastSet?.kgs ??
-                                                          exercise.kgs,
+                                                          exercise?.kgs ??
+                                                          0,
                                                     ),
                                                   ],
                                                 );

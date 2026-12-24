@@ -44,7 +44,9 @@ class FakeLogCubit extends Cubit<LogState> implements LogCubit {
   Future<void> updateLog(
     Log log, {
     Function(bool, {dynamic data})? onComplete,
-  }) async {}
+  }) async {
+    savedLogs = [log];
+  }
 
   @override
   Future<void> loadLogs(
@@ -256,6 +258,52 @@ void main() {
       ),
       findsNWidgets(2), // 10 kg and 10 reps
     );
+  });
+
+  testWidgets('editing a log keeps sets of an exercise no longer in training', (
+    tester,
+  ) async {
+    final logCubit = FakeLogCubit(LogInitial());
+    await tester.pumpWidget(
+      MultiBlocProvider(
+        providers: [
+          BlocProvider<LoggerCubit>.value(
+            value: FakeLoggerCubit(
+              ChosenTraining(
+                training: Training(id: 1, title: 'Legs', exercises: []),
+              ),
+            ),
+          ),
+          BlocProvider<LogCubit>.value(value: logCubit),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: LoggerDetails(
+              logToEdit: Log(
+                id: 1,
+                trainingId: 1,
+                sets: [Set(exerciseId: 9, reps: 8, kgs: 40)],
+                createdAt: DateTime(2026),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Unknown exercise'), findsOneWidget);
+    await tester.tap(find.text('Add set'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pump();
+    expect(logCubit.savedLogs!.single.sets, [
+      Set(exerciseId: 9, reps: 8, kgs: 40),
+      Set(exerciseId: 9, reps: 8, kgs: 40),
+    ]);
   });
 
   testWidgets('LoggerDetails shows loading when training is mismatched', (
