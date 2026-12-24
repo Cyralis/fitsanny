@@ -1,0 +1,91 @@
+import 'dart:io';
+
+import 'package:fitsanny/bloc/database/database_cubit.dart';
+import 'package:fitsanny/bloc/settings/settings_cubit.dart';
+import 'package:fitsanny/bloc/settings/settings_state.dart';
+import 'package:fitsanny/components/app_dropdown.dart';
+import 'package:fitsanny/components/list_card.dart';
+import 'package:fitsanny/l10n/app_localizations.dart';
+import 'package:fitsanny/services/file_service.dart';
+import 'package:fitsanny/theme.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+class ProfilePage extends StatelessWidget {
+  const ProfilePage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.profileTitle)),
+      body: ListView(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        children: [
+          Text(
+            l10n.settingsTitle,
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          ListCard(
+            children: [
+              BlocBuilder<SettingsCubit, SettingsState>(
+                builder: (context, state) => ListTile(
+                  title: Text(l10n.languageLabel),
+                  trailing: Semantics(
+                    label: l10n.languageLabel,
+                    child: AppDropdown<String>(
+                      borderless: true,
+                      value: state.locale.languageCode,
+                      items: const {
+                        'en': 'English',
+                        'de': 'Deutsch',
+                        'it': 'Italiano',
+                      },
+                      onChanged: (code) {
+                        if (code != null) {
+                          context.read<SettingsCubit>().changeLanguage(
+                            Locale(code),
+                          );
+                        }
+                      },
+                    ),
+                  ),
+                ),
+              ),
+              ListTile(
+                title: Text(l10n.exportData),
+                subtitle: Text(l10n.exportDataHint),
+                trailing: const Icon(Icons.download),
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  _exportDatabase(context);
+                },
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _exportDatabase(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context)!;
+    try {
+      final databasePath = await context.read<DatabaseCubit>().databasePath;
+      final saved = await FileService().saveFile(
+        'fitsanny_export_${DateTime.now().millisecondsSinceEpoch}.db',
+        await File(databasePath).readAsBytes(),
+      );
+      if (saved) {
+        messenger.showSnackBar(SnackBar(content: Text(l10n.exportSaved)));
+      }
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.exportFailed('$e'))));
+    }
+  }
+}

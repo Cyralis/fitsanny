@@ -1,10 +1,14 @@
+import 'package:fitsanny/components/empty_state.dart';
 import 'package:fitsanny/l10n/app_localizations.dart';
 import 'package:fitsanny/pages/home/charts/chart_cubit.dart';
 import 'package:fitsanny/pages/home/charts/chart_provider.dart';
 import 'package:fitsanny/pages/home/charts/chart_state.dart';
 import 'package:fitsanny/pages/home/charts/goal_progress_chart.dart';
+import 'package:fitsanny/theme.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
@@ -18,7 +22,7 @@ class HomePage extends StatelessWidget {
           // Trigger load
           context.read<ChartCubit>().loadCharts();
           return Column(
-            spacing: 8.0,
+            spacing: AppSpacing.sm,
             mainAxisAlignment: MainAxisAlignment.start,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -26,12 +30,15 @@ class HomePage extends StatelessWidget {
                 AppLocalizations.of(
                   context,
                 )!.homeGreeting(_getGreetingForTimeOfDay(context)),
-                style: TextStyle(fontSize: 32, fontWeight: FontWeight.w500),
+                style: Theme.of(context).textTheme.headlineMedium,
               ),
               Text(
                 AppLocalizations.of(context)!.homeSubtitle,
-                style: TextStyle(fontSize: 24, fontStyle: FontStyle.italic),
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
+              const SizedBox(height: AppSpacing.xs),
               Expanded(
                 child: BlocBuilder<ChartCubit, ChartState>(
                   builder: (context, state) {
@@ -39,8 +46,20 @@ class HomePage extends StatelessWidget {
                       return Center(child: CircularProgressIndicator());
                     } else if (state is ChartsLoaded) {
                       if (state.charts.isEmpty) {
-                        return Center(
-                          child: Text(AppLocalizations.of(context)!.noGoalsSet),
+                        return EmptyState(
+                          icon: Icons.flag_outlined,
+                          title: AppLocalizations.of(context)!.noGoalsSetYet,
+                          message: AppLocalizations.of(context)!.noGoalsHint,
+                          action: FilledButton.icon(
+                            icon: const Icon(Icons.add),
+                            label: Text(
+                              AppLocalizations.of(context)!.addGoalTitle,
+                            ),
+                            onPressed: () {
+                              HapticFeedback.selectionClick();
+                              context.go('/goals');
+                            },
+                          ),
                         );
                       }
                       return SingleChildScrollView(
@@ -48,14 +67,20 @@ class HomePage extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           mainAxisAlignment: MainAxisAlignment.start,
                           crossAxisAlignment: CrossAxisAlignment.stretch,
-                          spacing: 10.0,
+                          spacing: AppSpacing.md,
                           children: state.charts
                               .map((data) => GoalProgressChart(data: data))
                               .toList(),
                         ),
                       );
                     } else if (state is ChartError) {
-                      return Center(child: Text('Error: ${state.message}'));
+                      return Center(
+                        child: Text(
+                          AppLocalizations.of(
+                            context,
+                          )!.errorPrefix(state.message),
+                        ),
+                      );
                     }
                     return Container();
                   },

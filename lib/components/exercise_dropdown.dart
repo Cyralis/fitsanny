@@ -1,5 +1,6 @@
 import 'package:fitsanny/bloc/exercise_name/exercise_name_cubit.dart';
 import 'package:fitsanny/bloc/training/training_cubit.dart';
+import 'package:fitsanny/l10n/app_localizations.dart';
 import 'package:fitsanny/pages/training/exercise_form.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -30,10 +31,13 @@ class _ExerciseDropdownState extends State<ExerciseDropdown> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return BlocBuilder<ExerciseNameCubit, ExerciseNamesState>(
       builder: (context, exerciseNameState) {
         if (exerciseNameState is ExerciseNamesError) {
-          return Center(child: Text('Error: ${exerciseNameState.message}'));
+          return Center(
+            child: Text(l10n.errorPrefix(exerciseNameState.message)),
+          );
         }
         return BlocBuilder<TrainingCubit, TrainingState>(
           builder: (context, trainingState) {
@@ -76,7 +80,7 @@ class _ExerciseDropdownState extends State<ExerciseDropdown> {
                     ? null
                     : currentExercise.exerciseNameId,
                 validator: (value) =>
-                    value == null || value <= 0 ? 'Select an exercise' : null,
+                    value == null || value <= 0 ? l10n.selectExercise : null,
                 builder: (field) => Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -85,7 +89,7 @@ class _ExerciseDropdownState extends State<ExerciseDropdown> {
                         Expanded(
                           child: SearchAnchor(
                             searchController: _searchController,
-                            viewHintText: 'Choose an exercise',
+                            viewHintText: l10n.selectExercise,
                             builder:
                                 (
                                   BuildContext context,
@@ -93,16 +97,10 @@ class _ExerciseDropdownState extends State<ExerciseDropdown> {
                                 ) {
                                   return SearchBar(
                                     controller: controller,
-                                    hintText: 'Choose an exercise',
-                                    padding: const WidgetStatePropertyAll(
-                                      EdgeInsets.symmetric(horizontal: 8.0),
-                                    ),
-                                    elevation: const WidgetStatePropertyAll(
-                                      0.0,
-                                    ),
+                                    hintText: l10n.selectExercise,
+                                    leading: const Icon(Icons.search),
                                     onTap: () => controller.openView(),
                                     onChanged: (_) => controller.openView(),
-                                    trailing: const [Icon(Icons.search)],
                                   );
                                 },
                             suggestionsBuilder:
@@ -113,7 +111,7 @@ class _ExerciseDropdownState extends State<ExerciseDropdown> {
                                   if (exerciseNameState
                                       is! ExerciseNamesLoaded) {
                                     return [
-                                      const ListTile(title: Text('Loading...')),
+                                      ListTile(title: Text(l10n.loading)),
                                     ];
                                   }
 
@@ -130,8 +128,8 @@ class _ExerciseDropdownState extends State<ExerciseDropdown> {
 
                                   if (filtered.isEmpty) {
                                     return [
-                                      const ListTile(
-                                        title: Text('No exercises found'),
+                                      ListTile(
+                                        title: Text(l10n.noExercisesFound),
                                       ),
                                     ];
                                   }
@@ -155,34 +153,24 @@ class _ExerciseDropdownState extends State<ExerciseDropdown> {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        ElevatedButton.icon(
-                          icon: const Icon(Icons.add),
-                          label: const Text('Create'),
-                          style: ElevatedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(
-                              vertical: 12.0,
-                              horizontal: 12.0,
-                            ),
-                          ),
+                        OutlinedButton(
                           onPressed: () {
                             showDialog(
                               context: context,
-                              builder: (context) => AlertDialog(
-                                title: const Text('Create new exercise'),
-                                content: ExerciseForm(
-                                  onComplete: (id) {
-                                    context
-                                        .read<TrainingCubit>()
-                                        .changeExerciseInNewTraining(
-                                          widget.exerciseIndex,
-                                          id,
-                                        );
-                                    field.didChange(id);
-                                  },
-                                ),
+                              builder: (_) => ExerciseForm(
+                                onComplete: (id) {
+                                  context
+                                      .read<TrainingCubit>()
+                                      .changeExerciseInNewTraining(
+                                        widget.exerciseIndex,
+                                        id,
+                                      );
+                                  field.didChange(id);
+                                },
                               ),
                             );
                           },
+                          child: Text(l10n.create),
                         ),
                       ],
                     ),
@@ -191,20 +179,16 @@ class _ExerciseDropdownState extends State<ExerciseDropdown> {
                         padding: const EdgeInsets.only(left: 12, top: 4),
                         child: Text(
                           field.errorText!,
-                          style: TextStyle(
-                            color: Theme.of(context).colorScheme.error,
-                          ),
+                          style: Theme.of(
+                            context,
+                          ).inputDecorationTheme.errorStyle,
                         ),
                       ),
                   ],
                 ),
               );
             } else {
-              return Center(
-                child: Text(
-                  "ExerciseDropdown::build - Training State ${trainingState.runtimeType}",
-                ),
-              );
+              return const SizedBox.shrink();
             }
           },
         );

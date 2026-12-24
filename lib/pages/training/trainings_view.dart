@@ -1,6 +1,10 @@
 import 'package:fitsanny/bloc/training/training_cubit.dart';
+import 'package:fitsanny/components/empty_state.dart';
+import 'package:fitsanny/components/list_card.dart';
 import 'package:fitsanny/model/training.dart';
+import 'package:fitsanny/theme.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:fitsanny/l10n/app_localizations.dart';
@@ -10,111 +14,96 @@ class TrainingsView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(AppLocalizations.of(context)!.addTraining),
-      ), // Adjust title if needed
-      body: BlocBuilder<TrainingCubit, TrainingState>(
-        builder: (context, state) {
-          return state is TrainingsLoaded && state.trainings.isEmpty
-              ? Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Center(
-                      child: Text(
-                        AppLocalizations.of(context)!.noTrainingsAvailable,
-                      ),
-                    ),
-                    _buildNewTrainingButton(context),
-                  ],
-                )
-              : state is TrainingsLoaded
-              ? Column(
-                  mainAxisSize: MainAxisSize.max,
-                  children: [
-                    Expanded(
-                      child: SingleChildScrollView(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.max,
-                          spacing: 8.0,
-                          children: [
-                            for (var training in state.trainings)
-                              Dismissible(
-                                key: Key(training.id.toString()),
-                                onDismissed: (direction) async {
-                                  if (direction ==
-                                      DismissDirection.endToStart) {
-                                    // deleted
-                                    context
-                                        .read<TrainingCubit>()
-                                        .removeTraining(training.id!);
-                                  }
-                                },
-                                background: Container(
-                                  color: Colors.red,
-                                  child: Padding(
-                                    padding: const EdgeInsets.only(right: 16.0),
-                                    child: Align(
-                                      alignment: Alignment.centerRight,
-                                      child: Icon(
-                                        Icons.delete,
-                                        size: 32.0,
-                                        color: Colors.white70,
-                                      ),
-                                    ),
-                                  ),
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    return BlocBuilder<TrainingCubit, TrainingState>(
+      builder: (context, state) {
+        if (state is! TrainingsLoaded) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(l10n.trainingTooltip, style: theme.textTheme.headlineSmall),
+            const SizedBox(height: AppSpacing.sm),
+            Expanded(
+              child: state.trainings.isEmpty
+                  ? EmptyState(
+                      icon: Icons.fitness_center_outlined,
+                      title: l10n.noTrainingsTitle,
+                      message: l10n.noTrainingsAvailable,
+                    )
+                  : SingleChildScrollView(
+                      child: ListCard(
+                        children: [
+                          for (final training in state.trainings)
+                            Dismissible(
+                              key: Key(training.id.toString()),
+                              direction: DismissDirection.endToStart,
+                              onDismissed: (_) {
+                                HapticFeedback.mediumImpact();
+                                context.read<TrainingCubit>().removeTraining(
+                                  training.id!,
+                                );
+                              },
+                              background: Container(
+                                color: theme.colorScheme.errorContainer,
+                                padding: const EdgeInsets.only(
+                                  right: AppSpacing.md,
                                 ),
-                                child: Container(
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.all(
-                                      Radius.circular(8.0),
-                                    ),
-                                    border: Border.all(
-                                      style: BorderStyle.solid,
-                                      width: 1.0,
-                                    ),
-                                  ),
-                                  child: ListTile(
-                                    title: Text(training.title),
-                                    subtitle: Text(
-                                      'Exercises: ${training.exercises.length}',
-                                    ),
-                                    trailing: IconButton(
-                                      icon: Icon(Icons.edit),
-                                      onPressed: () {
-                                        context.go(
-                                          '/training/update',
-                                          extra: training,
-                                        );
-                                      },
-                                    ),
-                                  ),
+                                alignment: Alignment.centerRight,
+                                child: Icon(
+                                  Icons.delete_outline,
+                                  color: theme.colorScheme.onErrorContainer,
                                 ),
                               ),
-                          ],
-                        ),
+                              child: ListTile(
+                                contentPadding: const EdgeInsets.only(
+                                  left: AppSpacing.md,
+                                  right: AppSpacing.xs,
+                                ),
+                                title: Text(training.title),
+                                subtitle: Text(
+                                  l10n.exercisesCount(
+                                    training.exercises.length,
+                                  ),
+                                ),
+                                trailing: IconButton(
+                                  tooltip: l10n.edit,
+                                  icon: const Icon(Icons.edit_outlined),
+                                  onPressed: () {
+                                    HapticFeedback.selectionClick();
+                                    context.go(
+                                      '/training/update',
+                                      extra: training,
+                                    );
+                                  },
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                     ),
-                    _buildNewTrainingButton(context),
-                  ],
-                )
-              : Center(
-                  child: Text(AppLocalizations.of(context)!.loadingTrainings),
-                );
-        },
-      ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            _buildNewTrainingButton(context, l10n),
+          ],
+        );
+      },
     );
   }
 
-  _buildNewTrainingButton(BuildContext context) {
-    return ElevatedButton(
+  Widget _buildNewTrainingButton(BuildContext context, AppLocalizations l10n) {
+    return FilledButton.icon(
+      icon: const Icon(Icons.add),
+      label: Text(l10n.addTraining),
       onPressed: () {
+        HapticFeedback.selectionClick();
         context.read<TrainingCubit>().startNewTraining(
           Training(title: '', description: '', exercises: []),
         );
         context.go('/training/new');
       },
-      child: Text('Add Training'),
     );
   }
 }

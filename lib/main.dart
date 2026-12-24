@@ -7,6 +7,7 @@ import 'package:fitsanny/bloc/training/training_cubit.dart';
 import 'package:fitsanny/bloc/settings/settings_cubit.dart';
 import 'package:fitsanny/pages/logger/logger_cubit.dart';
 import 'package:fitsanny/services/file_service.dart';
+import 'package:fitsanny/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -40,6 +41,7 @@ class MyApp extends StatelessWidget {
             );
           } else if (state is ErrorDatabaseState) {
             return MaterialApp(
+              theme: appTheme,
               home: Scaffold(
                 body: Center(
                   child: Padding(
@@ -49,7 +51,7 @@ class MyApp extends StatelessWidget {
                       children: [
                         Text('Error: ${state.message}'),
                         const SizedBox(height: 16),
-                        ElevatedButton(
+                        FilledButton(
                           onPressed: () => FileService().openStorageSettings(),
                           child: const Text('Open storage settings'),
                         ),
@@ -66,8 +68,11 @@ class MyApp extends StatelessWidget {
               ),
             );
           } else {
-            return const MaterialApp(
-              home: Scaffold(body: Center(child: CircularProgressIndicator())),
+            return MaterialApp(
+              theme: appTheme,
+              home: const Scaffold(
+                body: Center(child: CircularProgressIndicator()),
+              ),
             );
           }
         },

@@ -5,6 +5,7 @@ import 'package:fitsanny/model/set.dart';
 import 'package:fitsanny/model/training.dart';
 import 'package:fitsanny/pages/logger/logger_cubit.dart';
 import 'package:fitsanny/pages/logger/logger_details.dart';
+import 'package:fitsanny/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -27,6 +28,7 @@ class FakeLoggerCubit extends Cubit<LoggerState> implements LoggerCubit {
 
 class FakeLogCubit extends Cubit<LogState> implements LogCubit {
   final Map<int, List<Set>> latestSetsByExerciseName;
+  List<Log>? savedLogs;
 
   FakeLogCubit(LogState state, {this.latestSetsByExerciseName = const {}})
     : super(state);
@@ -35,7 +37,9 @@ class FakeLogCubit extends Cubit<LogState> implements LogCubit {
   Future<void> addLogs(
     List<Log> logs, {
     Function(bool, {dynamic data})? onComplete,
-  }) async {}
+  }) async {
+    savedLogs = logs;
+  }
 
   @override
   Future<void> updateLog(
@@ -61,7 +65,105 @@ class FakeLogCubit extends Cubit<LogState> implements LogCubit {
       latestSetsByExerciseName[exerciseNameId] ?? [];
 }
 
+Future<FakeLogCubit> _pumpNewLog(
+  WidgetTester tester,
+  Training training,
+  Size size,
+) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final logCubit = FakeLogCubit(LogInitial());
+  await tester.pumpWidget(
+    MultiBlocProvider(
+      providers: [
+        BlocProvider<LoggerCubit>.value(
+          value: FakeLoggerCubit(ChosenTraining(training: training)),
+        ),
+        BlocProvider<LogCubit>.value(value: logCubit),
+      ],
+      child: MaterialApp(
+        theme: appTheme,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: const Scaffold(body: LoggerDetails()),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return logCubit;
+}
+
 void main() {
+  testWidgets('saving a long workout keeps the sets that are off screen', (
+    tester,
+  ) async {
+    final logCubit = await _pumpNewLog(
+      tester,
+      Training(
+        id: 1,
+        title: 'Full body',
+        exercises: [
+          for (var id = 1; id <= 8; id++)
+            Exercise(
+              id: id,
+              exerciseNameId: id,
+              exerciseName: 'Exercise $id',
+              reps: 5,
+              kgs: 20,
+              plannedSets: 3,
+            ),
+        ],
+      ),
+      const Size(400, 600),
+    );
+
+    await tester.tap(find.text('Save'));
+    await tester.pump();
+
+    expect(logCubit.savedLogs!.single.sets, hasLength(24));
+  });
+
+  testWidgets('a set added after a removal saves the values it shows', (
+    tester,
+  ) async {
+    final logCubit = await _pumpNewLog(
+      tester,
+      Training(
+        id: 1,
+        title: 'Legs',
+        exercises: [
+          Exercise(
+            id: 1,
+            exerciseNameId: 1,
+            exerciseName: 'Squat',
+            reps: 5,
+            kgs: 20,
+            plannedSets: 2,
+          ),
+        ],
+      ),
+      const Size(320, 700),
+    );
+    Finder weights() => find.byWidgetPredicate(
+      (widget) => widget is TextField && widget.controller?.text == '20',
+    );
+
+    // The weight used to be squeezed out of view on narrow phones.
+    expect(tester.getSize(weights().first).width, greaterThan(110));
+
+    await tester.enterText(weights().last, '70');
+    await tester.tap(find.text('Remove set'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add set'));
+    await tester.pumpAndSettle();
+    expect(weights(), findsNWidgets(2));
+
+    await tester.tap(find.text('Save'));
+    await tester.pump();
+    expect(logCubit.savedLogs!.single.sets.map((set) => set.kgs), [20, 20]);
+  });
+
   testWidgets('LoggerDetails uses latest exercise sets and planned counts', (
     WidgetTester tester,
   ) async {
@@ -135,25 +237,25 @@ void main() {
 
     // Planned set counts are respected and prior values are reused by set order.
     expect(find.byType(Card), findsNWidgets(2));
-    expect(find.text('Set #1'), findsNWidgets(2));
-    expect(find.text('Set #2'), findsOneWidget);
+    expect(find.text('1'), findsNWidgets(2));
+    expect(find.text('2'), findsOneWidget);
     expect(
       find.byWidgetPredicate(
-        (widget) => widget is TextField && widget.controller?.text == '100.0',
+        (widget) => widget is TextField && widget.controller?.text == '100',
       ),
       findsOneWidget,
     );
     expect(
       find.byWidgetPredicate(
-        (widget) => widget is TextField && widget.controller?.text == '90.0',
+        (widget) => widget is TextField && widget.controller?.text == '90',
       ),
       findsOneWidget,
     );
     expect(
       find.byWidgetPredicate(
-        (widget) => widget is TextField && widget.controller?.text == '10.0',
+        (widget) => widget is TextField && widget.controller?.text == '10',
       ),
-      findsOneWidget,
+      findsNWidgets(2), // 10 kg and 10 reps
     );
   });
 

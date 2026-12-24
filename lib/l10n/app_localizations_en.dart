@@ -10,42 +10,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String homeGreeting(String timeOfDay) {
-    return 'Good $timeOfDay, Sanny 🧚🏼‍♀️';
+    return 'Good $timeOfDay, Sanny';
   }
 
   @override
-  String get homeTimeOfDayMorning => 'Morning';
+  String get homeTimeOfDayMorning => 'morning';
 
   @override
-  String get homeTimeOfDayAfternoon => 'Afternoon';
+  String get homeTimeOfDayAfternoon => 'afternoon';
 
   @override
-  String get homeTimeOfDayEvening => 'Evening';
+  String get homeTimeOfDayEvening => 'evening';
 
   @override
-  String get homeSubtitle => '☀️ Looks like a great moment for a training ☀️';
-
-  @override
-  String get noGoalsSet =>
-      'No goals set yet. Go to Profile > Goals to add some!';
-
-  @override
-  String goalCurrent(double current) {
-    final intl.NumberFormat currentNumberFormat =
-        intl.NumberFormat.decimalPattern(localeName);
-    final String currentString = currentNumberFormat.format(current);
-
-    return 'Current: ${currentString}kg';
-  }
-
-  @override
-  String goalTarget(double target) {
-    final intl.NumberFormat targetNumberFormat =
-        intl.NumberFormat.decimalPattern(localeName);
-    final String targetString = targetNumberFormat.format(target);
-
-    return 'Goal: ${targetString}kg';
-  }
+  String get homeSubtitle => 'Looks like a great moment for a training';
 
   @override
   String reps(int count) {
@@ -53,24 +31,30 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get trainingHistoryTitle => 'Training History';
+  String get trainingHistoryTitle => 'Training history';
 
   @override
-  String get noLogsFound => 'No logs found for the last 30 days.';
+  String get noLogsFound => 'Nothing logged in the last 30 days.';
 
   @override
   String setsCount(int count) {
-    return '$count sets';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sets',
+      one: '$count set',
+    );
+    return '$_temp0';
   }
 
   @override
   String get dateLabel => 'Date';
 
   @override
-  String get removeSet => 'Remove a set';
+  String get removeSet => 'Remove set';
 
   @override
-  String get addSet => 'Add one more set!';
+  String get addSet => 'Add set';
 
   @override
   String get save => 'Save';
@@ -79,51 +63,50 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cancel => 'Cancel';
 
   @override
-  String get myGoalsTitle => 'My Goals';
+  String get myGoalsTitle => 'My goals';
 
   @override
-  String get noGoalsSetYet => 'No goals set yet.';
+  String get noGoalsSetYet => 'No goals yet';
 
   @override
-  String goalSubtitle(int reps, double kgs) {
-    return '$reps reps @ $kgs kg';
+  String goalSubtitle(double kgs, int reps) {
+    final intl.NumberFormat kgsNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String kgsString = kgsNumberFormat.format(kgs);
+
+    return '$kgsString kg × $reps reps';
   }
 
   @override
-  String get addGoalTitle => 'Add Goal';
+  String get addGoalTitle => 'Add goal';
 
   @override
-  String get editGoalTitle => 'Edit Goal';
+  String get editGoalTitle => 'Edit goal';
 
   @override
   String get exerciseLabel => 'Exercise';
 
   @override
-  String get targetRepsLabel => 'Target Reps';
+  String get targetRepsLabel => 'Target reps';
 
   @override
-  String get targetKgsLabel => 'Target Kgs';
+  String get targetKgsLabel => 'Target weight (kg)';
 
   @override
   String get loading => 'Loading...';
 
   @override
-  String get saveExercise => 'Save Exercise';
+  String get updateTrainingTitle => 'Edit training';
 
   @override
-  String get updateTrainingTitle => 'Update Training';
+  String get noTrainingsAvailable => 'Add one to start logging your sets.';
 
   @override
-  String get noTrainingsAvailable => 'No trainings available, add one now!';
+  String get addTraining => 'Add training';
 
   @override
-  String get loadingTrainings => 'Loading trainings...';
-
-  @override
-  String get addTraining => 'Add Training';
-
-  @override
-  String get exerciseNameLabel => 'Exercise Name';
+  String get exerciseNameLabel => 'Exercise name';
 
   @override
   String get titleLabel => 'Title';
@@ -132,21 +115,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get descriptionLabel => 'Description';
 
   @override
-  String get addExercise => 'Add Exercise';
+  String get addExercise => 'Add exercise';
 
   @override
-  String get chooseTrainingHint => 'Choose a training...';
+  String get chooseTrainingHint => 'Choose a training';
 
   @override
   String setLabel(int count) {
-    return 'Set #$count';
+    return 'set $count';
   }
 
   @override
-  String get kgsLabel => 'kgs';
+  String get kgsLabel => 'Weight (kg)';
 
   @override
-  String get repsLabel => 'reps';
+  String get repsLabel => 'Reps';
 
   @override
   String errorPrefix(String message) {
@@ -166,10 +149,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get goalsTooltip => 'Goals';
 
   @override
-  String get pleaseChooseTraining => 'Please choose a training first';
+  String get pleaseChooseTraining => 'Choose a training first';
 
   @override
-  String get goalTypeLabel => 'Goal Type';
+  String get goalTypeLabel => 'Goal type';
 
   @override
   String get goalTypeReps => 'Reps';
@@ -201,7 +184,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get volumeChartTitle => 'Daily training volume (kg)';
+  String get volumeChartTitle => 'Daily volume';
 
   @override
   String totalVolume(double volume) {
@@ -254,7 +237,10 @@ class AppLocalizationsEn extends AppLocalizations {
         intl.NumberFormat.decimalPattern(localeName);
     final String changeString = changeNumberFormat.format(change);
     final intl.NumberFormat percentNumberFormat =
-        intl.NumberFormat.decimalPattern(localeName);
+        intl.NumberFormat.decimalPatternDigits(
+          locale: localeName,
+          decimalDigits: 1,
+        );
     final String percentString = percentNumberFormat.format(percent);
 
     return 'Change: $changeString kg ($percentString%)';
@@ -275,4 +261,133 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get unknownTraining => 'Workout';
+
+  @override
+  String goalProgress(double current, double target) {
+    final intl.NumberFormat currentNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String currentString = currentNumberFormat.format(current);
+    final intl.NumberFormat targetNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String targetString = targetNumberFormat.format(target);
+
+    return '$currentString of $targetString kg';
+  }
+
+  @override
+  String goalProgressReps(int current, int target) {
+    return '$current of $target reps';
+  }
+
+  @override
+  String weightValue(double weight) {
+    final intl.NumberFormat weightNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String weightString = weightNumberFormat.format(weight);
+
+    return '$weightString kg';
+  }
+
+  @override
+  String get noLogsTitle => 'No logs yet';
+
+  @override
+  String get newLogTooltip => 'New log';
+
+  @override
+  String get setColumn => 'Set';
+
+  @override
+  String get noGoalsHint => 'Set a target weight or reps for an exercise.';
+
+  @override
+  String get noTrainingsTitle => 'No trainings yet';
+
+  @override
+  String exercisesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count exercises',
+      one: '$count exercise',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String workoutsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count workouts',
+      one: '$count workout',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String exerciseNumber(int count) {
+    return 'Exercise $count';
+  }
+
+  @override
+  String get newExerciseTitle => 'New exercise';
+
+  @override
+  String get create => 'Create';
+
+  @override
+  String get noExercisesFound => 'No exercises found';
+
+  @override
+  String get noTrainingsFound => 'No trainings found';
+
+  @override
+  String get unknownExercise => 'Unknown exercise';
+
+  @override
+  String get invalidNumber => 'Enter a valid number';
+
+  @override
+  String get titleRequired => 'Enter a title';
+
+  @override
+  String get increaseTooltip => 'Increase';
+
+  @override
+  String get decreaseTooltip => 'Decrease';
+
+  @override
+  String get edit => 'Edit';
+
+  @override
+  String get delete => 'Delete';
+
+  @override
+  String logSavedBackupFailed(String message) {
+    return 'Log saved, but the backup failed: $message';
+  }
+
+  @override
+  String get profileTitle => 'Profile';
+
+  @override
+  String get settingsTitle => 'Settings';
+
+  @override
+  String get languageLabel => 'Language';
+
+  @override
+  String get exportData => 'Export data';
+
+  @override
+  String get exportDataHint => 'Save a copy of your database';
+
+  @override
+  String get exportSaved => 'Database export saved';
+
+  @override
+  String exportFailed(String message) {
+    return 'Export failed: $message';
+  }
 }

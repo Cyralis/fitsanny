@@ -40,7 +40,6 @@ class LogRepository {
     DateTime start,
     DateTime end, {
     String? exerciseName,
-    int? limit = 10,
   }) async {
     final startStr = start.toIso8601String();
     final endStr = end.toIso8601String();
@@ -86,10 +85,7 @@ class LogRepository {
       whereArgs.add(exerciseName);
     }
 
-    final orderBy = 'ORDER BY l.created_at DESC, l.id DESC';
-
-    final limitClause = limit == null ? '' : 'LIMIT ?';
-    if (limit != null) whereArgs.add(limit);
+    final orderBy = 'ORDER BY l.created_at DESC, l.id DESC, s.id';
 
     final sql =
         '''
@@ -98,7 +94,6 @@ class LogRepository {
     $joinClause
     $whereClause
     $orderBy
-    $limitClause
   ''';
 
     final rows = await _database.rawQuery(sql, whereArgs);

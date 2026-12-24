@@ -103,50 +103,32 @@ abstract class AppLocalizations {
   /// No description provided for @homeGreeting.
   ///
   /// In en, this message translates to:
-  /// **'Good {timeOfDay}, Sanny 🧚🏼‍♀️'**
+  /// **'Good {timeOfDay}, Sanny'**
   String homeGreeting(String timeOfDay);
 
   /// No description provided for @homeTimeOfDayMorning.
   ///
   /// In en, this message translates to:
-  /// **'Morning'**
+  /// **'morning'**
   String get homeTimeOfDayMorning;
 
   /// No description provided for @homeTimeOfDayAfternoon.
   ///
   /// In en, this message translates to:
-  /// **'Afternoon'**
+  /// **'afternoon'**
   String get homeTimeOfDayAfternoon;
 
   /// No description provided for @homeTimeOfDayEvening.
   ///
   /// In en, this message translates to:
-  /// **'Evening'**
+  /// **'evening'**
   String get homeTimeOfDayEvening;
 
   /// No description provided for @homeSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'☀️ Looks like a great moment for a training ☀️'**
+  /// **'Looks like a great moment for a training'**
   String get homeSubtitle;
-
-  /// No description provided for @noGoalsSet.
-  ///
-  /// In en, this message translates to:
-  /// **'No goals set yet. Go to Profile > Goals to add some!'**
-  String get noGoalsSet;
-
-  /// No description provided for @goalCurrent.
-  ///
-  /// In en, this message translates to:
-  /// **'Current: {current}kg'**
-  String goalCurrent(double current);
-
-  /// No description provided for @goalTarget.
-  ///
-  /// In en, this message translates to:
-  /// **'Goal: {target}kg'**
-  String goalTarget(double target);
 
   /// No description provided for @reps.
   ///
@@ -157,19 +139,19 @@ abstract class AppLocalizations {
   /// No description provided for @trainingHistoryTitle.
   ///
   /// In en, this message translates to:
-  /// **'Training History'**
+  /// **'Training history'**
   String get trainingHistoryTitle;
 
   /// No description provided for @noLogsFound.
   ///
   /// In en, this message translates to:
-  /// **'No logs found for the last 30 days.'**
+  /// **'Nothing logged in the last 30 days.'**
   String get noLogsFound;
 
   /// No description provided for @setsCount.
   ///
   /// In en, this message translates to:
-  /// **'{count} sets'**
+  /// **'{count, plural, one{{count} set} other{{count} sets}}'**
   String setsCount(int count);
 
   /// No description provided for @dateLabel.
@@ -181,13 +163,13 @@ abstract class AppLocalizations {
   /// No description provided for @removeSet.
   ///
   /// In en, this message translates to:
-  /// **'Remove a set'**
+  /// **'Remove set'**
   String get removeSet;
 
   /// No description provided for @addSet.
   ///
   /// In en, this message translates to:
-  /// **'Add one more set!'**
+  /// **'Add set'**
   String get addSet;
 
   /// No description provided for @save.
@@ -205,31 +187,31 @@ abstract class AppLocalizations {
   /// No description provided for @myGoalsTitle.
   ///
   /// In en, this message translates to:
-  /// **'My Goals'**
+  /// **'My goals'**
   String get myGoalsTitle;
 
   /// No description provided for @noGoalsSetYet.
   ///
   /// In en, this message translates to:
-  /// **'No goals set yet.'**
+  /// **'No goals yet'**
   String get noGoalsSetYet;
 
   /// No description provided for @goalSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'{reps} reps @ {kgs} kg'**
-  String goalSubtitle(int reps, double kgs);
+  /// **'{kgs} kg × {reps} reps'**
+  String goalSubtitle(double kgs, int reps);
 
   /// No description provided for @addGoalTitle.
   ///
   /// In en, this message translates to:
-  /// **'Add Goal'**
+  /// **'Add goal'**
   String get addGoalTitle;
 
   /// No description provided for @editGoalTitle.
   ///
   /// In en, this message translates to:
-  /// **'Edit Goal'**
+  /// **'Edit goal'**
   String get editGoalTitle;
 
   /// No description provided for @exerciseLabel.
@@ -241,13 +223,13 @@ abstract class AppLocalizations {
   /// No description provided for @targetRepsLabel.
   ///
   /// In en, this message translates to:
-  /// **'Target Reps'**
+  /// **'Target reps'**
   String get targetRepsLabel;
 
   /// No description provided for @targetKgsLabel.
   ///
   /// In en, this message translates to:
-  /// **'Target Kgs'**
+  /// **'Target weight (kg)'**
   String get targetKgsLabel;
 
   /// No description provided for @loading.
@@ -256,40 +238,28 @@ abstract class AppLocalizations {
   /// **'Loading...'**
   String get loading;
 
-  /// No description provided for @saveExercise.
-  ///
-  /// In en, this message translates to:
-  /// **'Save Exercise'**
-  String get saveExercise;
-
   /// No description provided for @updateTrainingTitle.
   ///
   /// In en, this message translates to:
-  /// **'Update Training'**
+  /// **'Edit training'**
   String get updateTrainingTitle;
 
   /// No description provided for @noTrainingsAvailable.
   ///
   /// In en, this message translates to:
-  /// **'No trainings available, add one now!'**
+  /// **'Add one to start logging your sets.'**
   String get noTrainingsAvailable;
-
-  /// No description provided for @loadingTrainings.
-  ///
-  /// In en, this message translates to:
-  /// **'Loading trainings...'**
-  String get loadingTrainings;
 
   /// No description provided for @addTraining.
   ///
   /// In en, this message translates to:
-  /// **'Add Training'**
+  /// **'Add training'**
   String get addTraining;
 
   /// No description provided for @exerciseNameLabel.
   ///
   /// In en, this message translates to:
-  /// **'Exercise Name'**
+  /// **'Exercise name'**
   String get exerciseNameLabel;
 
   /// No description provided for @titleLabel.
@@ -307,31 +277,31 @@ abstract class AppLocalizations {
   /// No description provided for @addExercise.
   ///
   /// In en, this message translates to:
-  /// **'Add Exercise'**
+  /// **'Add exercise'**
   String get addExercise;
 
   /// No description provided for @chooseTrainingHint.
   ///
   /// In en, this message translates to:
-  /// **'Choose a training...'**
+  /// **'Choose a training'**
   String get chooseTrainingHint;
 
   /// No description provided for @setLabel.
   ///
   /// In en, this message translates to:
-  /// **'Set #{count}'**
+  /// **'set {count}'**
   String setLabel(int count);
 
   /// No description provided for @kgsLabel.
   ///
   /// In en, this message translates to:
-  /// **'kgs'**
+  /// **'Weight (kg)'**
   String get kgsLabel;
 
   /// No description provided for @repsLabel.
   ///
   /// In en, this message translates to:
-  /// **'reps'**
+  /// **'Reps'**
   String get repsLabel;
 
   /// No description provided for @errorPrefix.
@@ -367,13 +337,13 @@ abstract class AppLocalizations {
   /// No description provided for @pleaseChooseTraining.
   ///
   /// In en, this message translates to:
-  /// **'Please choose a training first'**
+  /// **'Choose a training first'**
   String get pleaseChooseTraining;
 
   /// No description provided for @goalTypeLabel.
   ///
   /// In en, this message translates to:
-  /// **'Goal Type'**
+  /// **'Goal type'**
   String get goalTypeLabel;
 
   /// No description provided for @goalTypeReps.
@@ -433,7 +403,7 @@ abstract class AppLocalizations {
   /// No description provided for @volumeChartTitle.
   ///
   /// In en, this message translates to:
-  /// **'Daily training volume (kg)'**
+  /// **'Daily volume'**
   String get volumeChartTitle;
 
   /// No description provided for @totalVolume.
@@ -513,6 +483,186 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Workout'**
   String get unknownTraining;
+
+  /// No description provided for @goalProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{current} of {target} kg'**
+  String goalProgress(double current, double target);
+
+  /// No description provided for @goalProgressReps.
+  ///
+  /// In en, this message translates to:
+  /// **'{current} of {target} reps'**
+  String goalProgressReps(int current, int target);
+
+  /// No description provided for @weightValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{weight} kg'**
+  String weightValue(double weight);
+
+  /// No description provided for @noLogsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No logs yet'**
+  String get noLogsTitle;
+
+  /// No description provided for @newLogTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'New log'**
+  String get newLogTooltip;
+
+  /// No description provided for @setColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Set'**
+  String get setColumn;
+
+  /// No description provided for @noGoalsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a target weight or reps for an exercise.'**
+  String get noGoalsHint;
+
+  /// No description provided for @noTrainingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No trainings yet'**
+  String get noTrainingsTitle;
+
+  /// No description provided for @exercisesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} exercise} other{{count} exercises}}'**
+  String exercisesCount(int count);
+
+  /// No description provided for @workoutsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} workout} other{{count} workouts}}'**
+  String workoutsCount(int count);
+
+  /// No description provided for @exerciseNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Exercise {count}'**
+  String exerciseNumber(int count);
+
+  /// No description provided for @newExerciseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New exercise'**
+  String get newExerciseTitle;
+
+  /// No description provided for @create.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get create;
+
+  /// No description provided for @noExercisesFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No exercises found'**
+  String get noExercisesFound;
+
+  /// No description provided for @noTrainingsFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No trainings found'**
+  String get noTrainingsFound;
+
+  /// No description provided for @unknownExercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown exercise'**
+  String get unknownExercise;
+
+  /// No description provided for @invalidNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid number'**
+  String get invalidNumber;
+
+  /// No description provided for @titleRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a title'**
+  String get titleRequired;
+
+  /// No description provided for @increaseTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Increase'**
+  String get increaseTooltip;
+
+  /// No description provided for @decreaseTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Decrease'**
+  String get decreaseTooltip;
+
+  /// No description provided for @edit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get edit;
+
+  /// No description provided for @delete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get delete;
+
+  /// No description provided for @logSavedBackupFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Log saved, but the backup failed: {message}'**
+  String logSavedBackupFailed(String message);
+
+  /// No description provided for @profileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get profileTitle;
+
+  /// No description provided for @settingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settingsTitle;
+
+  /// No description provided for @languageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get languageLabel;
+
+  /// No description provided for @exportData.
+  ///
+  /// In en, this message translates to:
+  /// **'Export data'**
+  String get exportData;
+
+  /// No description provided for @exportDataHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Save a copy of your database'**
+  String get exportDataHint;
+
+  /// No description provided for @exportSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Database export saved'**
+  String get exportSaved;
+
+  /// No description provided for @exportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Export failed: {message}'**
+  String exportFailed(String message);
 }
 
 class _AppLocalizationsDelegate

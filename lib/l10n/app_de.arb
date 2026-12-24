@@ -1,50 +1,45 @@
 {
   "@@locale": "de",
-  "homeGreeting": "Guten {timeOfDay}, Sanny 🧚🏼‍♀️",
+  "homeGreeting": "Guten {timeOfDay}, Sanny",
   "homeTimeOfDayMorning": "Morgen",
   "homeTimeOfDayAfternoon": "Nachmittag",
   "homeTimeOfDayEvening": "Abend",
-  "homeSubtitle": "☀️ Sieht nach einem großartigen Moment für ein Training aus ☀️",
-  "noGoalsSet": "Noch keine Ziele gesetzt. Gehe zu Profil > Ziele, um welche hinzuzufügen!",
-  "goalCurrent": "Aktuell: {current}kg",
-  "goalTarget": "Ziel: {target}kg",
+  "homeSubtitle": "Sieht nach einem guten Moment für ein Training aus",
   "reps": "{count} Wdh.",
   "trainingHistoryTitle": "Trainingsverlauf",
-  "noLogsFound": "Keine Einträge für die letzten 30 Tage gefunden.",
-  "setsCount": "{count} Sätze",
+  "noLogsFound": "Keine Einträge in den letzten 30 Tagen.",
+  "setsCount": "{count, plural, one{{count} Satz} other{{count} Sätze}}",
   "dateLabel": "Datum",
   "removeSet": "Satz entfernen",
-  "addSet": "Noch einen Satz hinzufügen!",
+  "addSet": "Satz hinzufügen",
   "save": "Speichern",
   "cancel": "Abbrechen",
   "myGoalsTitle": "Meine Ziele",
-  "noGoalsSetYet": "Noch keine Ziele gesetzt.",
-  "goalSubtitle": "{reps} Wdh. @ {kgs} kg",
+  "noGoalsSetYet": "Noch keine Ziele",
+  "goalSubtitle": "{kgs} kg × {reps} Wdh.",
   "addGoalTitle": "Ziel hinzufügen",
   "editGoalTitle": "Ziel bearbeiten",
   "exerciseLabel": "Übung",
   "targetRepsLabel": "Ziel-Wdh.",
-  "targetKgsLabel": "Ziel-Kgs",
+  "targetKgsLabel": "Zielgewicht (kg)",
   "loading": "Laden...",
-  "saveExercise": "Übung speichern",
-  "updateTrainingTitle": "Training aktualisieren",
-  "noTrainingsAvailable": "Keine Trainings verfügbar, füge jetzt eins hinzu!",
-  "loadingTrainings": "Lade Trainings...",
+  "updateTrainingTitle": "Training bearbeiten",
+  "noTrainingsAvailable": "Füge eins hinzu, um deine Sätze einzutragen.",
   "addTraining": "Training hinzufügen",
   "exerciseNameLabel": "Übungsname",
   "titleLabel": "Titel",
   "descriptionLabel": "Beschreibung",
   "addExercise": "Übung hinzufügen",
-  "chooseTrainingHint": "Wähle ein Training...",
-  "setLabel": "Satz #{count}",
-  "kgsLabel": "kg",
+  "chooseTrainingHint": "Training auswählen",
+  "setLabel": "Satz {count}",
+  "kgsLabel": "Gewicht (kg)",
   "repsLabel": "Wdh.",
   "errorPrefix": "Fehler: {message}",
   "homeTooltip": "Startseite",
   "trainingTooltip": "Training",
   "logTooltip": "Protokoll",
   "goalsTooltip": "Ziele",
-  "pleaseChooseTraining": "Bitte wähle zuerst ein Training",
+  "pleaseChooseTraining": "Wähle zuerst ein Training",
   "goalTypeLabel": "Zieltyp",
   "goalTypeReps": "Wiederholungen",
   "goalTypeWeight": "Gewicht",
@@ -57,20 +52,28 @@
   "monthlyWorkouts": "Trainingseinheiten in diesem Monat: {count}",
   "@monthlyWorkouts": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
-  "volumeChartTitle": "Tägliches Trainingsvolumen (kg)",
+  "volumeChartTitle": "Tägliches Volumen",
   "totalVolume": "Gesamtvolumen: {volume} kg",
   "@totalVolume": {
     "placeholders": {
-      "volume": { "type": "double", "format": "decimalPattern" }
+      "volume": {
+        "type": "double",
+        "format": "decimalPattern"
+      }
     }
   },
   "dailyVolume": "Volumen am ausgewählten Tag: {volume} kg",
   "@dailyVolume": {
     "placeholders": {
-      "volume": { "type": "double", "format": "decimalPattern" }
+      "volume": {
+        "type": "double",
+        "format": "decimalPattern"
+      }
     }
   },
   "dailyDetails": "Tagesdetails",
@@ -79,25 +82,70 @@
   "startingWeight": "Startgewicht: {weight} kg",
   "@startingWeight": {
     "placeholders": {
-      "weight": { "type": "double", "format": "decimalPattern" }
+      "weight": {
+        "type": "double",
+        "format": "decimalPattern"
+      }
     }
   },
   "latestWeight": "Letztes Gewicht: {weight} kg",
   "@latestWeight": {
     "placeholders": {
-      "weight": { "type": "double", "format": "decimalPattern" }
+      "weight": {
+        "type": "double",
+        "format": "decimalPattern"
+      }
     }
   },
   "weightChange": "Veränderung: {change} kg ({percent}%)",
   "@weightChange": {
     "placeholders": {
-      "change": { "type": "double", "format": "decimalPattern" },
-      "percent": { "type": "double", "format": "decimalPattern" }
+      "change": {
+        "type": "double",
+        "format": "decimalPattern"
+      },
+      "percent": {
+        "type": "double",
+        "format": "decimalPatternDigits",
+        "optionalParameters": {
+          "decimalDigits": 1
+        }
+      }
     }
   },
   "noExerciseHistory": "Keine gespeicherten Leistungen für diese Übung.",
   "noExerciseSessionsThisMonth": "Keine Einheiten für diese Übung in diesem Monat.",
   "noWorkoutsThisMonth": "Keine Trainingseinheiten in diesem Monat.",
   "noWorkoutsOnDay": "Keine Trainingseinheiten an diesem Tag.",
-  "unknownTraining": "Trainingseinheit"
+  "unknownTraining": "Trainingseinheit",
+  "goalProgress": "{current} von {target} kg",
+  "goalProgressReps": "{current} von {target} Wdh.",
+  "weightValue": "{weight} kg",
+  "noLogsTitle": "Noch keine Einträge",
+  "newLogTooltip": "Neuer Eintrag",
+  "setColumn": "Satz",
+  "noGoalsHint": "Setze ein Zielgewicht oder Ziel-Wdh. für eine Übung.",
+  "noTrainingsTitle": "Noch keine Trainings",
+  "exercisesCount": "{count, plural, one{{count} Übung} other{{count} Übungen}}",
+  "workoutsCount": "{count, plural, one{{count} Training} other{{count} Trainings}}",
+  "exerciseNumber": "Übung {count}",
+  "newExerciseTitle": "Neue Übung",
+  "create": "Neu",
+  "noExercisesFound": "Keine Übungen gefunden",
+  "noTrainingsFound": "Keine Trainings gefunden",
+  "unknownExercise": "Unbekannte Übung",
+  "invalidNumber": "Gib eine gültige Zahl ein",
+  "titleRequired": "Gib einen Titel ein",
+  "increaseTooltip": "Erhöhen",
+  "decreaseTooltip": "Verringern",
+  "edit": "Bearbeiten",
+  "delete": "Löschen",
+  "logSavedBackupFailed": "Eintrag gespeichert, aber die Sicherung ist fehlgeschlagen: {message}",
+  "profileTitle": "Profil",
+  "settingsTitle": "Einstellungen",
+  "languageLabel": "Sprache",
+  "exportData": "Daten exportieren",
+  "exportDataHint": "Eine Kopie deiner Datenbank speichern",
+  "exportSaved": "Datenbankexport gespeichert",
+  "exportFailed": "Export fehlgeschlagen: {message}"
 }

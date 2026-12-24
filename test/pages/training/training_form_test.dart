@@ -89,6 +89,7 @@ Widget _form(
 
 Finder _textFieldWithValue(String value) => find.byWidgetPredicate(
   (widget) => widget is TextField && widget.controller?.text == value,
+  skipOffstage: false,
 );
 
 void main() {
@@ -108,7 +109,7 @@ void main() {
     await tester.pumpWidget(_form(trainingCubit, exerciseNameCubit));
     await tester.pumpAndSettle();
 
-    await tester.enterText(_textFieldWithValue('25.0'), '42.5');
+    await tester.enterText(_textFieldWithValue('25'), '42.5');
     await tester.enterText(_textFieldWithValue('8'), '12');
     await tester.enterText(_textFieldWithValue('2'), '4');
     await tester.tap(find.text('Save'));
@@ -136,7 +137,8 @@ void main() {
     await tester.tap(find.text('Save'));
     await tester.pump();
 
-    expect(find.text('Select an exercise'), findsOneWidget);
+    // The hint and the error below it.
+    expect(find.text('Choose an exercise'), findsNWidgets(2));
     expect(trainingCubit.savedTraining, isNull);
   });
 
@@ -157,10 +159,10 @@ void main() {
     await tester.pumpWidget(_form(trainingCubit, exerciseNameCubit));
     await tester.pumpAndSettle();
 
-    await tester.enterText(_textFieldWithValue('50.0'), '62.5');
+    await tester.enterText(_textFieldWithValue('50'), '62.5');
     await tester.enterText(_textFieldWithValue('12'), '15');
     await tester.pumpAndSettle();
-    final firstDeleteButton = find.byIcon(Icons.delete).first;
+    final firstDeleteButton = find.byIcon(Icons.delete_outline).first;
     await tester.ensureVisible(firstDeleteButton);
     await tester.pumpAndSettle();
     await tester.tap(firstDeleteButton);
@@ -190,14 +192,18 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     await tester.pumpWidget(_form(trainingCubit, exerciseNameCubit));
     await tester.pumpAndSettle();
-    await tester.enterText(_textFieldWithValue('50.0'), '65.0');
+    await tester.enterText(_textFieldWithValue('50'), '65.0');
     await tester.enterText(_textFieldWithValue('12'), '14');
     await tester.pumpAndSettle();
 
     final handles = find.byType(ReorderableDragStartListener);
     final start = tester.getCenter(handles.at(0));
     final target = tester.getCenter(handles.at(1));
-    await tester.drag(handles.at(0), Offset(0, target.dy - start.dy + 250));
+    await tester.timedDrag(
+      handles.at(0),
+      Offset(0, target.dy - start.dy + 50),
+      const Duration(milliseconds: 500),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Save'));
     await tester.pump();

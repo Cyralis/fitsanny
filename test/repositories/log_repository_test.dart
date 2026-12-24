@@ -84,6 +84,30 @@ void main() {
     },
   );
 
+  test('getLogsBetween returns every log with all its sets', () async {
+    for (var day = 1; day <= 6; day++) {
+      final logId = await insertLogWithSet('2024-06-0$day 18:00:00');
+      for (var reps = 2; reps <= 3; reps++) {
+        await database.insert(getDatabaseTable(DatabaseTablesEnum.set), {
+          'exercise_id': 1,
+          'log_id': logId,
+          'reps': reps,
+          'kgs': 1.0,
+        });
+      }
+    }
+
+    final logs = await logRepository.getLogsBetween(
+      DateTime(2024, 6, 1),
+      DateTime(2024, 6, 30),
+    );
+
+    expect(logs, hasLength(6));
+    for (final log in logs) {
+      expect(log.sets.map((set) => set.reps), [1, 2, 3]);
+    }
+  });
+
   test(
     'getLatestSetForExercise returns set correctly linked via ExerciseName',
     () async {

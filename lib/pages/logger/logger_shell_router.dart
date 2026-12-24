@@ -15,16 +15,14 @@ Widget loggerShellRouterBuilder(
   context.read<TrainingCubit>().loadTrainings();
   return BlocBuilder<TrainingCubit, TrainingState>(
     builder: (context, trainingState) {
-      if (trainingState is TrainingsLoading) {
-        return Center(child: CircularProgressIndicator());
-      } else if (trainingState is! TrainingsLoaded) {
+      if (trainingState is TrainingsError) {
         return Center(
           child: Text(
-            AppLocalizations.of(context)!.errorPrefix(
-              'Logger::build - Wrong State ${trainingState.runtimeType}',
-            ),
+            AppLocalizations.of(context)!.errorPrefix(trainingState.message),
           ),
         );
+      } else if (trainingState is! TrainingsLoaded) {
+        return const Center(child: CircularProgressIndicator());
       }
       return BlocBuilder<LogCubit, LogState>(
         buildWhen: (previous, current) => current is LogsLoaded,
@@ -86,35 +84,35 @@ class _TrainingSearchAnchorState extends State<TrainingSearchAnchor> {
         return SearchBar(
           controller: controller,
           hintText: AppLocalizations.of(context)!.chooseTrainingHint,
-          padding: WidgetStatePropertyAll(
-            const EdgeInsets.symmetric(horizontal: 8.0),
-          ),
-          elevation: WidgetStatePropertyAll(0.0),
+          leading: const Icon(Icons.search),
           onTap: () => controller.openView(),
           onChanged: (query) {
             controller.openView();
           },
-          trailing: [const Icon(Icons.search)],
         );
       },
       suggestionsBuilder: (BuildContext context, SearchController controller) {
         final String input = controller.value.text;
-        return List<ListTile>.from(
-          widget.trainings
-              .where(
-                (e) => e.title.toLowerCase().contains(input.toLowerCase()),
-              ) // Added case-insensitive search
-              .map(
-                (e) => ListTile(
-                  title: Text(e.title),
-                  onTap: () {
-                    context.read<LoggerCubit>().chooseTraining(e);
-                    context.go('/log/new');
-                    context.read<LoggerCubit>().chooseTraining(e);
-                    controller.closeView(e.title);
-                  },
-                ),
-              ),
+        final matches = widget.trainings.where(
+          (e) => e.title.toLowerCase().contains(input.toLowerCase()),
+        );
+        if (matches.isEmpty) {
+          return [
+            ListTile(
+              title: Text(AppLocalizations.of(context)!.noTrainingsFound),
+            ),
+          ];
+        }
+        return matches.map(
+          (e) => ListTile(
+            title: Text(e.title),
+            onTap: () {
+              context.read<LoggerCubit>().chooseTraining(e);
+              context.go('/log/new');
+              context.read<LoggerCubit>().chooseTraining(e);
+              controller.closeView(e.title);
+            },
+          ),
         );
       },
     );

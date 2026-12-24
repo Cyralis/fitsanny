@@ -1,44 +1,39 @@
 {
   "@@locale": "it",
-  "homeGreeting": "Buon {timeOfDay}, Sanny 🧚🏼‍♀️",
-  "homeTimeOfDayMorning": "Giorno",
-  "homeTimeOfDayAfternoon": "Pomeriggio",
-  "homeTimeOfDayEvening": "Sera",
-  "homeSubtitle": "☀️ Sembra un ottimo momento per allenarsi ☀️",
-  "noGoalsSet": "Nessun obiettivo impostato. Vai su Profilo > Obiettivi per aggiungerne uno!",
-  "goalCurrent": "Attuale: {current}kg",
-  "goalTarget": "Obiettivo: {target}kg",
+  "homeGreeting": "{timeOfDay}, Sanny",
+  "homeTimeOfDayMorning": "Buongiorno",
+  "homeTimeOfDayAfternoon": "Buon pomeriggio",
+  "homeTimeOfDayEvening": "Buonasera",
+  "homeSubtitle": "Sembra un ottimo momento per allenarsi",
   "reps": "{count} rip.",
-  "trainingHistoryTitle": "Cronologia Allenamenti",
-  "noLogsFound": "Nessun registro trovato per gli ultimi 30 giorni.",
+  "trainingHistoryTitle": "Cronologia allenamenti",
+  "noLogsFound": "Nessun registro negli ultimi 30 giorni.",
   "setsCount": "{count} serie",
   "dateLabel": "Data",
-  "removeSet": "Rimuovi una serie",
-  "addSet": "Aggiungi un'altra serie!",
+  "removeSet": "Rimuovi serie",
+  "addSet": "Aggiungi serie",
   "save": "Salva",
   "cancel": "Annulla",
-  "myGoalsTitle": "I Miei Obiettivi",
-  "noGoalsSetYet": "Nessun obiettivo impostato.",
-  "goalSubtitle": "{reps} rip. @ {kgs} kg",
-  "addGoalTitle": "Aggiungi Obiettivo",
-  "editGoalTitle": "Modifica Obiettivo",
+  "myGoalsTitle": "I miei obiettivi",
+  "noGoalsSetYet": "Nessun obiettivo",
+  "goalSubtitle": "{kgs} kg × {reps} rip.",
+  "addGoalTitle": "Aggiungi obiettivo",
+  "editGoalTitle": "Modifica obiettivo",
   "exerciseLabel": "Esercizio",
-  "targetRepsLabel": "Rip. Obiettivo",
-  "targetKgsLabel": "Kg Obiettivo",
+  "targetRepsLabel": "Ripetizioni obiettivo",
+  "targetKgsLabel": "Peso obiettivo (kg)",
   "loading": "Caricamento...",
-  "saveExercise": "Salva Esercizio",
-  "updateTrainingTitle": "Aggiorna Allenamento",
-  "noTrainingsAvailable": "Nessun allenamento disponibile, aggiungine uno ora!",
-  "loadingTrainings": "Caricamento allenamenti...",
-  "addTraining": "Aggiungi Allenamento",
-  "exerciseNameLabel": "Nome Esercizio",
+  "updateTrainingTitle": "Modifica allenamento",
+  "noTrainingsAvailable": "Aggiungine uno per registrare le tue serie.",
+  "addTraining": "Aggiungi allenamento",
+  "exerciseNameLabel": "Nome esercizio",
   "titleLabel": "Titolo",
   "descriptionLabel": "Descrizione",
-  "addExercise": "Aggiungi Esercizio",
-  "chooseTrainingHint": "Scegli un allenamento...",
-  "setLabel": "Serie #{count}",
-  "kgsLabel": "kg",
-  "repsLabel": "rip.",
+  "addExercise": "Aggiungi esercizio",
+  "chooseTrainingHint": "Scegli un allenamento",
+  "setLabel": "serie {count}",
+  "kgsLabel": "Peso (kg)",
+  "repsLabel": "Rip.",
   "errorPrefix": "Errore: {message}",
   "homeTooltip": "Home",
   "trainingTooltip": "Allenamento",
@@ -57,20 +52,28 @@
   "monthlyWorkouts": "Allenamenti questo mese: {count}",
   "@monthlyWorkouts": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
-  "volumeChartTitle": "Volume giornaliero (kg)",
+  "volumeChartTitle": "Volume giornaliero",
   "totalVolume": "Volume totale: {volume} kg",
   "@totalVolume": {
     "placeholders": {
-      "volume": { "type": "double", "format": "decimalPattern" }
+      "volume": {
+        "type": "double",
+        "format": "decimalPattern"
+      }
     }
   },
   "dailyVolume": "Volume del giorno selezionato: {volume} kg",
   "@dailyVolume": {
     "placeholders": {
-      "volume": { "type": "double", "format": "decimalPattern" }
+      "volume": {
+        "type": "double",
+        "format": "decimalPattern"
+      }
     }
   },
   "dailyDetails": "Dettagli giornalieri",
@@ -79,25 +82,70 @@
   "startingWeight": "Peso iniziale: {weight} kg",
   "@startingWeight": {
     "placeholders": {
-      "weight": { "type": "double", "format": "decimalPattern" }
+      "weight": {
+        "type": "double",
+        "format": "decimalPattern"
+      }
     }
   },
   "latestWeight": "Ultimo peso: {weight} kg",
   "@latestWeight": {
     "placeholders": {
-      "weight": { "type": "double", "format": "decimalPattern" }
+      "weight": {
+        "type": "double",
+        "format": "decimalPattern"
+      }
     }
   },
   "weightChange": "Variazione: {change} kg ({percent}%)",
   "@weightChange": {
     "placeholders": {
-      "change": { "type": "double", "format": "decimalPattern" },
-      "percent": { "type": "double", "format": "decimalPattern" }
+      "change": {
+        "type": "double",
+        "format": "decimalPattern"
+      },
+      "percent": {
+        "type": "double",
+        "format": "decimalPatternDigits",
+        "optionalParameters": {
+          "decimalDigits": 1
+        }
+      }
     }
   },
   "noExerciseHistory": "Nessuna prestazione salvata per questo esercizio.",
   "noExerciseSessionsThisMonth": "Nessuna sessione per questo esercizio questo mese.",
   "noWorkoutsThisMonth": "Nessun allenamento questo mese.",
   "noWorkoutsOnDay": "Nessun allenamento in questo giorno.",
-  "unknownTraining": "Allenamento"
+  "unknownTraining": "Allenamento",
+  "goalProgress": "{current} di {target} kg",
+  "goalProgressReps": "{current} di {target} rip.",
+  "weightValue": "{weight} kg",
+  "noLogsTitle": "Nessun registro",
+  "newLogTooltip": "Nuovo registro",
+  "setColumn": "Serie",
+  "noGoalsHint": "Imposta un peso o delle ripetizioni per un esercizio.",
+  "noTrainingsTitle": "Nessun allenamento",
+  "exercisesCount": "{count, plural, one{{count} esercizio} other{{count} esercizi}}",
+  "workoutsCount": "{count, plural, one{{count} allenamento} other{{count} allenamenti}}",
+  "exerciseNumber": "Esercizio {count}",
+  "newExerciseTitle": "Nuovo esercizio",
+  "create": "Crea",
+  "noExercisesFound": "Nessun esercizio trovato",
+  "noTrainingsFound": "Nessun allenamento trovato",
+  "unknownExercise": "Esercizio sconosciuto",
+  "invalidNumber": "Inserisci un numero valido",
+  "titleRequired": "Inserisci un titolo",
+  "increaseTooltip": "Aumenta",
+  "decreaseTooltip": "Diminuisci",
+  "edit": "Modifica",
+  "delete": "Elimina",
+  "logSavedBackupFailed": "Registro salvato, ma il backup non è riuscito: {message}",
+  "profileTitle": "Profilo",
+  "settingsTitle": "Impostazioni",
+  "languageLabel": "Lingua",
+  "exportData": "Esporta dati",
+  "exportDataHint": "Salva una copia del tuo database",
+  "exportSaved": "Esportazione del database salvata",
+  "exportFailed": "Esportazione non riuscita: {message}"
 }
