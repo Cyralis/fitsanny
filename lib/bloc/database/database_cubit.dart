@@ -70,79 +70,75 @@ class DatabaseCubit extends Cubit<DatabaseState> {
             '🔄 [DatabaseCubit] Upgrading database from version $oldVersion to $newVersion',
           );
 
-          try {
-            // Version 2: Add description column to training table
-            if (oldVersion < 2) {
+          // Version 2: Add description column to training table
+          if (oldVersion < 2) {
+            debugPrint(
+              '🟠 [DatabaseCubit] Upgrading to version 2: adding description column',
+            );
+            // Check if column exists before adding
+            final trainingColumns = await db.rawQuery(
+              'PRAGMA table_info(training)',
+            );
+            final hasDescription = trainingColumns.any(
+              (col) => col['name'] == 'description',
+            );
+
+            if (!hasDescription) {
+              await db.execute(
+                'ALTER TABLE ${getDatabaseTable(DatabaseTablesEnum.training)} ADD COLUMN description TEXT',
+              );
+            } else {
               debugPrint(
-                '🟠 [DatabaseCubit] Upgrading to version 2: adding description column',
+                '🟠 [DatabaseCubit] Description column already exists, skipping',
               );
-              // Check if column exists before adding
-              final trainingColumns = await db.rawQuery(
-                'PRAGMA table_info(training)',
-              );
-              final hasDescription = trainingColumns.any(
-                (col) => col['name'] == 'description',
-              );
-
-              if (!hasDescription) {
-                await db.execute(
-                  'ALTER TABLE ${getDatabaseTable(DatabaseTablesEnum.training)} ADD COLUMN description TEXT',
-                );
-              } else {
-                debugPrint(
-                  '🟠 [DatabaseCubit] Description column already exists, skipping',
-                );
-              }
             }
+          }
 
-            // Version 3: Create goal table
-            if (oldVersion < 3) {
+          // Version 3: Create goal table
+          if (oldVersion < 3) {
+            debugPrint(
+              '🟠 [DatabaseCubit] Upgrading to version 3: creating goal table',
+            );
+            // Check if table exists before creating
+            final tables = await db.rawQuery(
+              "SELECT name FROM sqlite_master WHERE type='table' AND name='goal'",
+            );
+
+            if (tables.isEmpty) {
+              await db.execute(createGoalTableQuery);
+            } else {}
+          }
+
+          // Version 4: Add target_type column to goal table
+          if (oldVersion < 4) {
+            debugPrint(
+              '🟠 [DatabaseCubit] Upgrading to version 4: adding target_type column',
+            );
+            // Check if column exists before adding
+            final goalColumns = await db.rawQuery('PRAGMA table_info(goal)');
+            final hasTargetType = goalColumns.any(
+              (col) => col['name'] == 'target_type',
+            );
+
+            if (!hasTargetType) {
+              await db.execute(
+                "ALTER TABLE ${getDatabaseTable(DatabaseTablesEnum.goal)} ADD COLUMN target_type TEXT DEFAULT 'weight'",
+              );
+            } else {
               debugPrint(
-                '🟠 [DatabaseCubit] Upgrading to version 3: creating goal table',
+                '🟠 [DatabaseCubit] target_type column already exists, skipping',
               );
-              // Check if table exists before creating
-              final tables = await db.rawQuery(
-                "SELECT name FROM sqlite_master WHERE type='table' AND name='goal'",
-              );
-
-              if (tables.isEmpty) {
-                await db.execute(createGoalTableQuery);
-              } else {}
             }
+          }
 
-            // Version 4: Add target_type column to goal table
-            if (oldVersion < 4) {
-              debugPrint(
-                '🟠 [DatabaseCubit] Upgrading to version 4: adding target_type column',
-              );
-              // Check if column exists before adding
-              final goalColumns = await db.rawQuery('PRAGMA table_info(goal)');
-              final hasTargetType = goalColumns.any(
-                (col) => col['name'] == 'target_type',
-              );
+          // Version 5: goals use exercise-name IDs and log sets cascade on delete.
+          if (oldVersion < 5) {
+            await migrateDatabaseToVersion5(db);
+          }
 
-              if (!hasTargetType) {
-                await db.execute(
-                  "ALTER TABLE ${getDatabaseTable(DatabaseTablesEnum.goal)} ADD COLUMN target_type TEXT DEFAULT 'weight'",
-                );
-              } else {
-                debugPrint(
-                  '🟠 [DatabaseCubit] target_type column already exists, skipping',
-                );
-              }
-            }
-
-            // Version 5: goals use exercise-name IDs and log sets cascade on delete.
-            if (oldVersion < 5) {
-              await migrateDatabaseToVersion5(db);
-            }
-
-            // Version 6: persist order and planned set count per routine exercise.
-            if (oldVersion < 6) {
-              await migrateDatabaseToVersion6(db);
-            }
-          } catch (e) {
-            rethrow;
+          // Version 6: persist order and planned set count per routine exercise.
+          if (oldVersion < 6) {
+            await migrateDatabaseToVersion6(db);
           }
         },
       );
