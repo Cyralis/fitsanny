@@ -132,6 +132,29 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
 
+      # keytool ignores -keypass on PKCS12, so that case is compared directly.
+      - name: Check signing secrets
+        env:
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          fail() { echo "::error::$1"; exit 1; }
+          for name in ANDROID_STORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            [ -n "${!name}" ] || fail "secret $name is empty"
+          done
+          store=(-J-Duser.language=en -keystore android/app/upload-keystore.jks -storepass:env ANDROID_STORE_PASSWORD)
+          list=$(keytool -list "${store[@]}" 2>&1 </dev/null) ||
+            fail "cannot open the keystore: check ANDROID_STORE_PASSWORD and ANDROID_KEYSTORE_BASE64"
+          keytool -list "${store[@]}" -alias "$ANDROID_KEY_ALIAS" >/dev/null 2>&1 </dev/null ||
+            fail "key alias not found in the keystore: check ANDROID_KEY_ALIAS"
+          if grep -q 'Keystore type: PKCS12' <<<"$list"; then
+            [ "$ANDROID_KEY_PASSWORD" = "$ANDROID_STORE_PASSWORD" ] ||
+              fail "PKCS12 keystore: ANDROID_KEY_PASSWORD must equal ANDROID_STORE_PASSWORD"
+          fi
+          keytool -certreq "${store[@]}" -alias "$ANDROID_KEY_ALIAS" -keypass:env ANDROID_KEY_PASSWORD >/dev/null 2>&1 </dev/null ||
+            fail "cannot use the signing key: check ANDROID_KEY_PASSWORD"
+
       # Empty on push, so the build name then comes from pubspec.yaml.
       - name: Build release APK
         env:
