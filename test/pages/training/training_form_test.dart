@@ -47,7 +47,7 @@ class _TestTrainingCubit extends Cubit<TrainingState> implements TrainingCubit {
   Future<void> loadTrainings() async {}
 
   @override
-  Future<void> removeTraining(int id) async {}
+  Future<void> removeTraining(int id, {Function(bool)? onBackedUp}) async {}
 }
 
 class _TestExerciseNameCubit extends Cubit<ExerciseNamesState>
@@ -62,6 +62,7 @@ class _TestExerciseNameCubit extends Cubit<ExerciseNamesState>
   Future<void> addExerciseName(
     String name, {
     Function(int)? onComplete,
+    Function()? onBackupFailed,
   }) async {}
 }
 

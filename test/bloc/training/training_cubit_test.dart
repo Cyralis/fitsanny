@@ -84,5 +84,23 @@ void main() {
       expect(cubit.state, TrainingsLoaded([training]));
       await subscription.cancel();
     });
+
+    test('removeTraining reports whether its backup succeeded', () async {
+      when(
+        () => repository.deleteTraining(training.id!),
+      ).thenAnswer((_) async => true);
+      when(
+        () => fileService.backupDatabase(any()),
+      ).thenAnswer((_) async => false);
+
+      bool? backedUp;
+      await cubit.removeTraining(
+        training.id!,
+        onBackedUp: (ok) => backedUp = ok,
+      );
+
+      expect(backedUp, isFalse);
+      expect(cubit.state, TrainingsLoaded([training]));
+    });
   });
 }

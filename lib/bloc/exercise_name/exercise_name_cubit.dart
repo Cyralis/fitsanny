@@ -3,6 +3,7 @@ import 'package:fitsanny/bloc/database/database_cubit.dart';
 import 'package:fitsanny/model/exercise_name.dart';
 import 'package:fitsanny/repositories/exercise_name_repository.dart';
 import 'package:fitsanny/services/file_service.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 part 'exercise_name_state.dart';
@@ -26,30 +27,32 @@ class ExerciseNameCubit extends Cubit<ExerciseNamesState> {
     emit(ExerciseNamesLoaded(exerciseNames));
   }
 
-  Future<void> addExerciseName(String name, {Function(int)? onComplete}) async {
-    var saved = false;
-    int? insertedId;
+  Future<void> addExerciseName(
+    String name, {
+    Function(int)? onComplete,
+    Function()? onBackupFailed,
+  }) async {
+    final int insertedId;
     try {
-      // Add the new exercise name and get inserted id
       insertedId = await _exerciseNameRepository.addExerciseName(name);
-      saved = true;
+    } catch (e) {
+      emit(ExerciseNamesError('Failed to add exercise name: $e'));
+      return;
+    }
+
+    // The name is saved either way; a failed backup is reported to the caller only.
+    try {
       await _backupDatabase();
     } catch (e) {
-      emit(
-        ExerciseNamesError(
-          saved
-              ? 'Exercise saved locally, but backup failed: $e'
-              : 'Failed to add exercise name: $e',
-        ),
-      );
-      if (!saved) return;
+      debugPrint('Exercise saved locally, but backup failed: $e');
+      onBackupFailed?.call();
     }
 
     try {
       // Fetch the updated list, then hand the new id to the caller
       final exerciseNames = await _exerciseNameRepository.getExerciseNames();
       emit(ExerciseNamesLoaded(exerciseNames));
-      onComplete?.call(insertedId!);
+      onComplete?.call(insertedId);
     } catch (e) {
       emit(ExerciseNamesError('Failed to load exercise names: $e'));
     }

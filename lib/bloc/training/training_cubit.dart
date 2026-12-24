@@ -51,10 +51,10 @@ class TrainingCubit extends Cubit<TrainingState> {
     }
   }
 
-  Future<void> removeTraining(int id) async {
+  Future<void> removeTraining(int id, {Function(bool)? onBackedUp}) async {
     try {
       await _trainingRepository.deleteTraining(id);
-      await _backupAndReload();
+      onBackedUp?.call(await _backupAndReload());
     } catch (e) {
       debugPrint(e.toString()); //TODO - Snackbar
     }

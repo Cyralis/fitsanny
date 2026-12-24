@@ -35,6 +35,8 @@
   "kgsLabel": "Peso (kg)",
   "repsLabel": "Rip.",
   "errorPrefix": "Errore: {message}",
+  "deletedBackupFailed": "Allenamento eliminato, ma il backup non è riuscito.",
+  "exerciseSavedBackupFailed": "Esercizio salvato, ma il backup non è riuscito.",
   "homeTooltip": "Home",
   "trainingTooltip": "Allenamento",
   "logTooltip": "Registro",

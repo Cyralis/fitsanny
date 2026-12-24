@@ -74,6 +74,8 @@
   "kgsLabel": "Weight (kg)",
   "repsLabel": "Reps",
   "errorPrefix": "Error: {message}",
+  "deletedBackupFailed": "Training deleted, but the backup failed.",
+  "exerciseSavedBackupFailed": "Exercise saved, but the backup failed.",
   "@errorPrefix": {
     "placeholders": {
       "message": {
