@@ -3,6 +3,7 @@ import 'package:fitsanny/utils/database_constants.dart';
 import 'package:equatable/equatable.dart';
 import 'package:fitsanny/bloc/database/database_create_queries.dart';
 import 'package:fitsanny/services/file_service.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
@@ -65,14 +66,14 @@ class DatabaseCubit extends Cubit<DatabaseState> {
           await db.execute(createGoalTableQuery);
         },
         onUpgrade: (db, oldVersion, newVersion) async {
-          print(
+          debugPrint(
             '🔄 [DatabaseCubit] Upgrading database from version $oldVersion to $newVersion',
           );
 
           try {
             // Version 2: Add description column to training table
             if (oldVersion < 2) {
-              print(
+              debugPrint(
                 '🟠 [DatabaseCubit] Upgrading to version 2: adding description column',
               );
               // Check if column exists before adding
@@ -88,7 +89,7 @@ class DatabaseCubit extends Cubit<DatabaseState> {
                   'ALTER TABLE ${getDatabaseTable(DatabaseTablesEnum.training)} ADD COLUMN description TEXT',
                 );
               } else {
-                print(
+                debugPrint(
                   '🟠 [DatabaseCubit] Description column already exists, skipping',
                 );
               }
@@ -96,7 +97,7 @@ class DatabaseCubit extends Cubit<DatabaseState> {
 
             // Version 3: Create goal table
             if (oldVersion < 3) {
-              print(
+              debugPrint(
                 '🟠 [DatabaseCubit] Upgrading to version 3: creating goal table',
               );
               // Check if table exists before creating
@@ -111,7 +112,7 @@ class DatabaseCubit extends Cubit<DatabaseState> {
 
             // Version 4: Add target_type column to goal table
             if (oldVersion < 4) {
-              print(
+              debugPrint(
                 '🟠 [DatabaseCubit] Upgrading to version 4: adding target_type column',
               );
               // Check if column exists before adding
@@ -125,7 +126,7 @@ class DatabaseCubit extends Cubit<DatabaseState> {
                   "ALTER TABLE ${getDatabaseTable(DatabaseTablesEnum.goal)} ADD COLUMN target_type TEXT DEFAULT 'weight'",
                 );
               } else {
-                print(
+                debugPrint(
                   '🟠 [DatabaseCubit] target_type column already exists, skipping',
                 );
               }
@@ -157,7 +158,7 @@ class DatabaseCubit extends Cubit<DatabaseState> {
 
     await _insertDefaultExercises();
 
-    print(
+    debugPrint(
       '✅ [DatabaseCubit] Database initialization complete, emitting LoadedDatabaseState',
     );
     emit(LoadedDatabaseState(database!));
@@ -174,11 +175,11 @@ class DatabaseCubit extends Cubit<DatabaseState> {
       );
 
       if (!hasDescription) {
-        print('⚠️ Missing description column, adding it now...');
+        debugPrint('⚠️ Missing description column, adding it now...');
         await database!.execute(
           'ALTER TABLE ${getDatabaseTable(DatabaseTablesEnum.training)} ADD COLUMN description TEXT',
         );
-        print('✅ Description column added successfully');
+        debugPrint('✅ Description column added successfully');
       }
 
       // Check if goal table exists
@@ -187,12 +188,12 @@ class DatabaseCubit extends Cubit<DatabaseState> {
       );
 
       if (tables.isEmpty) {
-        print('⚠️ Missing goal table, creating it now...');
+        debugPrint('⚠️ Missing goal table, creating it now...');
         await database!.execute(createGoalTableQuery);
-        print('✅ Goal table created successfully');
+        debugPrint('✅ Goal table created successfully');
       }
     } catch (e) {
-      print('Error ensuring schema is up to date: $e');
+      debugPrint('Error ensuring schema is up to date: $e');
     }
   }
 

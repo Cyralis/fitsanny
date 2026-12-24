@@ -14,7 +14,7 @@ import 'package:fitsanny/l10n/app_localizations.dart';
 
 // Fake Cubits
 class FakeLoggerCubit extends Cubit<LoggerState> implements LoggerCubit {
-  FakeLoggerCubit(LoggerState state) : super(state);
+  FakeLoggerCubit(super.state);
 
   @override
   void chooseTraining(Training training) {}
@@ -30,8 +30,7 @@ class FakeLogCubit extends Cubit<LogState> implements LogCubit {
   final Map<int, List<Set>> latestSetsByExerciseName;
   List<Log>? savedLogs;
 
-  FakeLogCubit(LogState state, {this.latestSetsByExerciseName = const {}})
-    : super(state);
+  FakeLogCubit(super.state, {this.latestSetsByExerciseName = const {}});
 
   @override
   Future<void> addLogs(
@@ -263,7 +262,6 @@ void main() {
     WidgetTester tester,
   ) async {
     // Setup Data
-    final training = Training(id: 1, title: 'Legs', exercises: []);
 
     // Log for Training 1
     final log = Log(id: 1, trainingId: 1, sets: [], createdAt: DateTime.now());
