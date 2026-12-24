@@ -1,10 +1,11 @@
-# Release on every merge to main: test, build a signed APK, publish a GitHub
-# release and distribute the APK through Firebase App Distribution.
+# Test, build a signed APK and distribute it through Firebase App Distribution.
+#   push to main      Firebase testers only (no tag, no GitHub release)
+#   workflow_dispatch versioned release of any ref, see docs/RELEASING.md
 #
 # Required repository secrets (Settings > Secrets and variables > Actions):
 #   ANDROID_KEYSTORE_BASE64      base64 of the upload keystore (.jks)
 #   ANDROID_KEY_ALIAS            key alias inside the keystore
-#   ANDROID_KEY_PASSWORD         key password
+#   ANDROID_KEY_PASSWORD         key password (same as the store password for PKCS12)
 #   ANDROID_STORE_PASSWORD       keystore password
 #   GOOGLE_SERVICES_JSON_BASE64  base64 of android/app/google-services.json
 #   FIREBASE_APP_ID              Android app id, e.g. 1:1234567890:android:abc123
@@ -16,6 +17,25 @@ name: Release
 on:
   push:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to release, e.g. 0.3.0
+        required: true
+        type: string
+      ref:
+        description: Branch, tag or commit to build
+        default: main
+        type: string
+      track:
+        description: beta is marked as a prerelease
+        type: choice
+        options: [beta, stable]
+        default: beta
+      create_release:
+        description: Create the v<version> tag and GitHub release
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -23,15 +43,50 @@ permissions:
 env:
   FLUTTER_VERSION: "3.44.0"
 
+# One release at a time; queue: max stops a new run replacing a waiting one.
 concurrency:
-  group: release-main
+  group: release
   cancel-in-progress: false
+  queue: max
 
 jobs:
   test:
     runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.commit.outputs.sha }}
     steps:
+      - name: Validate version
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          if ! [[ "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::version must look like 0.3.0 (MAJOR.MINOR.PATCH, no 'v' or suffix)"
+            exit 1
+          fi
+
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      # Both jobs build this commit, even if the ref moves in between.
+      - id: commit
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Check the tag is free
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          TAG: v${{ inputs.version }}
+        run: |
+          status=0
+          git ls-remote --exit-code --tags origin "refs/tags/$TAG" || status=$?
+          if [ "$status" -eq 0 ]; then
+            echo "::error::tag $TAG already exists on origin, choose another version"
+            exit 1
+          fi
+          # 2 means no such tag; anything else is a failed lookup.
+          [ "$status" -eq 2 ]
+
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -46,6 +101,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.test.outputs.sha }}
 
       - uses: actions/setup-java@v4
         with:
@@ -75,38 +132,51 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
 
+      # Empty on push, so the build name then comes from pubspec.yaml.
       - name: Build release APK
+        env:
+          VERSION: ${{ inputs.version }}
         run: |
           flutter pub get
-          flutter build apk --release --no-pub --build-number="$GITHUB_RUN_NUMBER"
+          flutter build apk --release --no-pub --build-number="$GITHUB_RUN_NUMBER" ${VERSION:+--build-name="$VERSION"}
 
-      - name: Name the release
-        id: version
-        run: |
-          VERSION=$(grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d+ -f1)
-          TAG="v${VERSION}-build.${GITHUB_RUN_NUMBER}"
-          cp build/app/outputs/flutter-apk/app-release.apk "fitsanny-${TAG}.apk"
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          echo "apk=fitsanny-${TAG}.apk" >> "$GITHUB_OUTPUT"
-
-      - name: Create GitHub release
+      - name: Name the APK
+        id: apk
         env:
-          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
         run: |
-          gh release create "${{ steps.version.outputs.tag }}" \
-            "${{ steps.version.outputs.apk }}" \
-            --target "$GITHUB_SHA" \
-            --title "${{ steps.version.outputs.tag }}" \
-            --generate-notes
+          if [ -n "$VERSION" ]; then
+            LABEL="v$VERSION"
+          else
+            LABEL="v$(grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d+ -f1)-build.$GITHUB_RUN_NUMBER"
+          fi
+          cp build/app/outputs/flutter-apk/app-release.apk "fitsanny-$LABEL.apk"
+          echo "label=$LABEL" >> "$GITHUB_OUTPUT"
+          echo "file=fitsanny-$LABEL.apk" >> "$GITHUB_OUTPUT"
 
+      # Before the GitHub release, so a failed upload leaves no tag and can be rerun.
       - name: Distribute with Firebase App Distribution
         uses: wzieba/Firebase-Distribution-Github-Action@v1
         with:
           appId: ${{ secrets.FIREBASE_APP_ID }}
           serviceCredentialsFileContent: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
           groups: ${{ secrets.FIREBASE_TESTER_GROUPS }}
-          file: ${{ steps.version.outputs.apk }}
-          releaseNotes: "Automated build ${{ steps.version.outputs.tag }} from ${{ github.sha }}"
+          file: ${{ steps.apk.outputs.file }}
+          releaseNotes: "${{ inputs.track || 'Automated' }} build ${{ steps.apk.outputs.label }} from ${{ needs.test.outputs.sha }}"
+
+      - name: Create tag and GitHub release
+        if: github.event_name == 'workflow_dispatch' && inputs.create_release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v${{ inputs.version }}
+          APK: ${{ steps.apk.outputs.file }}
+          SHA: ${{ needs.test.outputs.sha }}
+          TRACK: ${{ inputs.track }}
+        run: |
+          prerelease=false
+          if [ "$TRACK" = beta ]; then prerelease=true; fi
+          gh release create "$TAG" "$APK" --target "$SHA" --title "$TAG" \
+            --generate-notes --prerelease="$prerelease"
 
       - name: Remove secret files
         if: always()
