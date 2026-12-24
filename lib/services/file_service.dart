@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:external_path/external_path.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:sqflite/sqflite.dart';
 
 class FileService {
   FileService({String? backupDirectory}) : _backupDirectory = backupDirectory;
@@ -76,11 +77,39 @@ class FileService {
       '${backupFile.path}.${DateTime.now().microsecondsSinceEpoch}.tmp',
     );
     try {
-      await dbFile.copy(temporaryFile.path);
+      await _copyDatabase(databasePath, temporaryFile.path);
       await temporaryFile.rename(backupFile.path);
       return true;
     } finally {
       if (await temporaryFile.exists()) await temporaryFile.delete();
+    }
+  }
+
+  /// Bytes of a consistent copy of the database, for export.
+  Future<List<int>> readDatabase(String databasePath) async {
+    final directory = await Directory.systemTemp.createTemp('fitsanny_export');
+    try {
+      final copy = '${directory.path}/fitsanny.db';
+      await _copyDatabase(databasePath, copy);
+      return await File(copy).readAsBytes();
+    } finally {
+      await directory.delete(recursive: true);
+    }
+  }
+
+  Future<void> _copyDatabase(String databasePath, String targetPath) async {
+    // sqflite returns the app's already-open instance for this path, so the
+    // copy queues behind in-flight writes. Do not close it here.
+    final database = await openDatabase(databasePath);
+    try {
+      await database.execute('VACUUM INTO ?', [targetPath]);
+    } on DatabaseException catch (e) {
+      if (!e.isSyntaxError()) rethrow;
+      // SQLite < 3.27 (Android 10 and older): block writers while copying.
+      await database.transaction(
+        (_) => File(databasePath).copy(targetPath),
+        exclusive: true,
+      );
     }
   }
 
