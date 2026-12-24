@@ -4,6 +4,7 @@ import 'package:fitsanny/model/exercise.dart';
 import 'package:fitsanny/repositories/training_repository.dart';
 import 'package:fitsanny/model/training.dart';
 import 'package:fitsanny/services/file_service.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 part 'training_state.dart';
@@ -50,7 +51,7 @@ class TrainingCubit extends Cubit<TrainingState> {
         _fileService.backupDatabase(await _databaseCubit.databasePath);
       } catch (e) {
         onComplete?.call(false);
-        print(e); //TODO - Snackbar
+        debugPrint(e.toString()); //TODO - Snackbar
       }
     }
   }
@@ -64,7 +65,7 @@ class TrainingCubit extends Cubit<TrainingState> {
       // Trigger backup
       _fileService.backupDatabase(await _databaseCubit.databasePath);
     } catch (e) {
-      print(e); //TODO - Snackbar
+      debugPrint(e.toString()); //TODO - Snackbar
     }
   }
 
@@ -82,7 +83,7 @@ class TrainingCubit extends Cubit<TrainingState> {
       _fileService.backupDatabase(await _databaseCubit.databasePath);
     } catch (e) {
       onComplete?.call(false);
-      print(e); //TODO - Snackbar
+      debugPrint(e.toString()); //TODO - Snackbar
     }
   }
 

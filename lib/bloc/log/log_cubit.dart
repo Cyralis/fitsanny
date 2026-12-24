@@ -64,7 +64,7 @@ class LogCubit extends Cubit<LogState> {
       emit(LogsLoaded(logs));
       onComplete?.call(true);
     } catch (e) {
-      print(e);
+      debugPrint(e.toString());
       onComplete?.call(false);
       emit(LogError('Failed to load logs'));
     }
