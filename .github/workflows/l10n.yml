@@ -1,0 +1,31 @@
+name: L10n
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: "3.44.0"
+
+jobs:
+  l10n-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get
+      - run: flutter gen-l10n
+      - name: Check generated files are committed
+        run: |
+          if ! git diff --exit-code -- lib/l10n; then
+            echo "::error::Generated localization files are out of date: run flutter gen-l10n and commit lib/l10n"
+            exit 1
+          fi
