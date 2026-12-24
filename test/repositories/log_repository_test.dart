@@ -1,5 +1,4 @@
 import 'package:fitsanny/bloc/database/database_create_queries.dart';
-import 'package:fitsanny/model/set.dart';
 import 'package:fitsanny/repositories/log_repository.dart';
 import 'package:fitsanny/utils/database_constants.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -34,6 +33,79 @@ void main() {
 
   tearDown(() async {
     await database.close();
+  });
+
+  Future<int> insertLogWithSet(String createdAt) async {
+    final trainingId = await database.insert(
+      getDatabaseTable(DatabaseTablesEnum.training),
+      {'title': 'Range test'},
+    );
+    final exerciseId = await database.insert(
+      getDatabaseTable(DatabaseTablesEnum.exercise),
+      {'reps': 0, 'kgs': 0.0},
+    );
+    final logId = await database.insert(
+      getDatabaseTable(DatabaseTablesEnum.log),
+      {'training_id': trainingId, 'created_at': createdAt},
+    );
+    await database.insert(getDatabaseTable(DatabaseTablesEnum.set), {
+      'exercise_id': exerciseId,
+      'log_id': logId,
+      'reps': 1,
+      'kgs': 1.0,
+    });
+    return logId;
+  }
+
+  test('getLogsBetween includes a log at the inclusive end boundary', () async {
+    final endLogId = await insertLogWithSet('2024-06-30T23:59:59.000');
+
+    final logs = await logRepository.getLogsBetween(
+      DateTime(2024, 6, 1),
+      DateTime(2024, 6, 30, 23, 59, 59),
+    );
+
+    expect(logs.map((log) => log.id), contains(endLogId));
+  });
+
+  test(
+    'getLogsBetween excludes logs before the inclusive start boundary',
+    () async {
+      final startLogId = await insertLogWithSet('2024-06-01 00:00:00');
+      final beforeStartLogId = await insertLogWithSet('2024-05-31 23:59:59');
+
+      final logs = await logRepository.getLogsBetween(
+        DateTime(2024, 6, 1),
+        DateTime(2024, 6, 30, 23, 59, 59),
+      );
+
+      expect(logs.map((log) => log.id), contains(startLogId));
+      expect(logs.map((log) => log.id), isNot(contains(beforeStartLogId)));
+    },
+  );
+
+  test('getLogsBetween returns every log with all its sets', () async {
+    for (var day = 1; day <= 6; day++) {
+      final logId = await insertLogWithSet('2024-06-0$day 18:00:00');
+      for (var reps = 2; reps <= 3; reps++) {
+        await database.insert(getDatabaseTable(DatabaseTablesEnum.set), {
+          'exercise_id': 1,
+          'log_id': logId,
+          'reps': reps,
+          'kgs': 1.0,
+        });
+      }
+    }
+
+    final logs = await logRepository.getLogsBetween(
+      DateTime(2024, 6, 1),
+      DateTime(2024, 6, 30),
+    );
+
+    expect(logs, hasLength(6));
+    for (final log in logs) {
+      expect(log.sets.map((set) => set.reps), [1, 2, 3]);
+    }
   });
 
   test(
@@ -89,4 +161,168 @@ void main() {
     final result = await logRepository.getLatestSetForExercise(999);
     expect(result, isNull);
   });
+
+  test(
+    'latest exercise history returns all sets from its latest workout',
+    () async {
+      final exerciseNameId = await database.insert(
+        getDatabaseTable(DatabaseTablesEnum.exerciseName),
+        {'name': 'Bench Press'},
+      );
+      final oldExerciseId = await database.insert(
+        getDatabaseTable(DatabaseTablesEnum.exercise),
+        {'exercise_name_id': exerciseNameId, 'reps': 0, 'kgs': 0.0},
+      );
+      final newExerciseId = await database.insert(
+        getDatabaseTable(DatabaseTablesEnum.exercise),
+        {'exercise_name_id': exerciseNameId, 'reps': 0, 'kgs': 0.0},
+      );
+      final oldTrainingId = await database.insert(
+        getDatabaseTable(DatabaseTablesEnum.training),
+        {'title': 'Old routine'},
+      );
+      final newTrainingId = await database.insert(
+        getDatabaseTable(DatabaseTablesEnum.training),
+        {'title': 'New routine'},
+      );
+      final oldLogId = await database.insert(
+        getDatabaseTable(DatabaseTablesEnum.log),
+        {'training_id': oldTrainingId, 'created_at': '2024-06-01T10:00:00'},
+      );
+      await database.insert(getDatabaseTable(DatabaseTablesEnum.set), {
+        'exercise_id': oldExerciseId,
+        'log_id': oldLogId,
+        'reps': 10,
+        'kgs': 50.0,
+      });
+      final newLogId = await database.insert(
+        getDatabaseTable(DatabaseTablesEnum.log),
+        {'training_id': newTrainingId, 'created_at': '2024-06-02T10:00:00'},
+      );
+      await database.insert(getDatabaseTable(DatabaseTablesEnum.set), {
+        'exercise_id': newExerciseId,
+        'log_id': newLogId,
+        'reps': 8,
+        'kgs': 60.0,
+      });
+      await database.insert(getDatabaseTable(DatabaseTablesEnum.set), {
+        'exercise_id': newExerciseId,
+        'log_id': newLogId,
+        'reps': 6,
+        'kgs': 55.0,
+      });
+
+      final latestSets = await logRepository.getLatestSetsForExerciseName(
+        exerciseNameId,
+      );
+
+      expect(latestSets.map((set) => set.reps), [8, 6]);
+      expect(latestSets.map((set) => set.kgs), [60.0, 55.0]);
+      expect(latestSets.every((set) => set.logId == newLogId), isTrue);
+    },
+  );
+
+  test(
+    'calendar summaries aggregate workouts and volume by local day',
+    () async {
+      final exerciseNameId = await database.insert(
+        getDatabaseTable(DatabaseTablesEnum.exerciseName),
+        {'name': 'Squat'},
+      );
+      final exerciseId = await database.insert(
+        getDatabaseTable(DatabaseTablesEnum.exercise),
+        {'exercise_name_id': exerciseNameId, 'reps': 0, 'kgs': 0.0},
+      );
+      final trainingId = await database.insert(
+        getDatabaseTable(DatabaseTablesEnum.training),
+        {'title': 'Legs'},
+      );
+      final firstLogId = await database.insert(
+        getDatabaseTable(DatabaseTablesEnum.log),
+        {'training_id': trainingId, 'created_at': '2024-06-01T09:00:00'},
+      );
+      await database.insert(getDatabaseTable(DatabaseTablesEnum.set), {
+        'exercise_id': exerciseId,
+        'log_id': firstLogId,
+        'reps': 10,
+        'kgs': 100.0,
+      });
+      await database.insert(getDatabaseTable(DatabaseTablesEnum.set), {
+        'exercise_id': exerciseId,
+        'log_id': firstLogId,
+        'reps': 5,
+        'kgs': 50.0,
+      });
+      final emptyLogId = await database.insert(
+        getDatabaseTable(DatabaseTablesEnum.log),
+        {'training_id': trainingId, 'created_at': '2024-06-01 17:00:00'},
+      );
+      final secondDayLogId = await database.insert(
+        getDatabaseTable(DatabaseTablesEnum.log),
+        {'training_id': trainingId, 'created_at': '2024-06-02T10:00:00'},
+      );
+      await database.insert(getDatabaseTable(DatabaseTablesEnum.set), {
+        'exercise_id': exerciseId,
+        'log_id': secondDayLogId,
+        'reps': 4,
+        'kgs': 75.0,
+      });
+
+      final summaries = await logRepository.getDailyWorkoutSummaries(
+        DateTime(2024, 6, 1),
+        DateTime(2024, 6, 30, 23, 59, 59),
+      );
+
+      expect(summaries.map((summary) => summary.date.day), [1, 2]);
+      expect(summaries.map((summary) => summary.workoutCount), [2, 1]);
+      expect(summaries.first.volume, 1250.0);
+      expect(summaries.last.volume, 300.0);
+
+      final dayLogs = await logRepository.getLogsForDay(DateTime(2024, 6, 1));
+      expect(
+        dayLogs.map((log) => log.id),
+        containsAll([firstLogId, emptyLogId]),
+      );
+      expect(dayLogs.singleWhere((log) => log.id == emptyLogId).sets, isEmpty);
+    },
+  );
+
+  test(
+    'exercise performance points are ordered and summarize each day',
+    () async {
+      final exerciseNameId = await database.insert(
+        getDatabaseTable(DatabaseTablesEnum.exerciseName),
+        {'name': 'Deadlift'},
+      );
+      final exerciseId = await database.insert(
+        getDatabaseTable(DatabaseTablesEnum.exercise),
+        {'exercise_name_id': exerciseNameId, 'reps': 0, 'kgs': 0.0},
+      );
+      final trainingId = await database.insert(
+        getDatabaseTable(DatabaseTablesEnum.training),
+        {'title': 'Pull'},
+      );
+      for (final entry in [
+        ('2024-06-02T10:00:00', 5, 80.0),
+        ('2024-06-01T10:00:00', 8, 60.0),
+      ]) {
+        final logId = await database.insert(
+          getDatabaseTable(DatabaseTablesEnum.log),
+          {'training_id': trainingId, 'created_at': entry.$1},
+        );
+        await database.insert(getDatabaseTable(DatabaseTablesEnum.set), {
+          'exercise_id': exerciseId,
+          'log_id': logId,
+          'reps': entry.$2,
+          'kgs': entry.$3,
+        });
+      }
+
+      final points = await logRepository.getExercisePerformance(exerciseNameId);
+
+      expect(points.map((point) => point.date.day), [1, 2]);
+      expect(points.map((point) => point.topWeight), [60.0, 80.0]);
+      expect(points.map((point) => point.volume), [480.0, 400.0]);
+    },
+  );
 }

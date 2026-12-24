@@ -1,12 +1,16 @@
 import 'package:fitsanny/bloc/exercise_name/exercise_name_cubit.dart';
 import 'package:fitsanny/bloc/goal/goal_cubit.dart';
 import 'package:fitsanny/bloc/goal/goal_state.dart';
-import 'package:fitsanny/bloc/settings/settings_cubit.dart';
-import 'package:fitsanny/bloc/settings/settings_state.dart';
+import 'package:fitsanny/components/app_dropdown.dart';
+import 'package:fitsanny/components/empty_state.dart';
 import 'package:fitsanny/components/form_builder_exercise_search.dart';
 import 'package:fitsanny/components/form_stepper.dart';
+import 'package:fitsanny/components/labeled_field.dart';
+import 'package:fitsanny/components/list_card.dart';
 import 'package:fitsanny/model/goal.dart';
+import 'package:fitsanny/theme.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_form_builder/flutter_form_builder.dart';
 import 'package:fitsanny/l10n/app_localizations.dart';
@@ -34,7 +38,9 @@ class _GoalsPageState extends State<GoalsPage> {
       builder: (dialogContext) {
         return StatefulBuilder(
           builder: (context, setState) {
+            final l10n = AppLocalizations.of(context)!;
             return AlertDialog(
+              scrollable: true,
               title: Text(
                 goal == null
                     ? AppLocalizations.of(context)!.addGoalTitle
@@ -44,6 +50,7 @@ class _GoalsPageState extends State<GoalsPage> {
                 key: formKey,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
+                  spacing: AppSpacing.md,
                   children: [
                     BlocBuilder<ExerciseNameCubit, ExerciseNamesState>(
                       builder: (context, state) {
@@ -51,51 +58,40 @@ class _GoalsPageState extends State<GoalsPage> {
                           return FormBuilderExerciseSearch(
                             name: 'exercise_id',
                             initialValue: goal?.exerciseId,
-                            labelText: AppLocalizations.of(
-                              context,
-                            )!.exerciseLabel,
+                            labelText: l10n.exerciseLabel,
                             items: state.exerciseNames,
+                            validator: (value) =>
+                                value == null ? l10n.selectExercise : null,
                           );
                         }
-                        return CircularProgressIndicator();
+                        return const CircularProgressIndicator();
                       },
                     ),
-                    SizedBox(height: 16),
-                    FormStepper(
-                      name: 'reps',
-                      label: AppLocalizations.of(context)!.targetRepsLabel,
-                      initialValue: goal?.reps.toDouble() ?? 10,
-                      step: 1,
-                      isInteger: true,
+                    LabeledField(
+                      label: l10n.goalTypeLabel,
+                      child: FormBuilderField<GoalType>(
+                        name: 'target_type',
+                        initialValue: goal?.type ?? GoalType.weight,
+                        builder: (field) => AppDropdown<GoalType>(
+                          value: field.value,
+                          items: {
+                            GoalType.weight: l10n.goalTypeWeight,
+                            GoalType.reps: l10n.goalTypeReps,
+                          },
+                          onChanged: field.didChange,
+                        ),
+                      ),
                     ),
-                    SizedBox(height: 16),
                     FormStepper(
                       name: 'kgs',
-                      label: AppLocalizations.of(context)!.targetKgsLabel,
+                      label: l10n.targetKgsLabel,
                       initialValue: goal?.kgs ?? 20.0,
-                      step: 0.5,
                     ),
-                    SizedBox(height: 16),
-                    FormBuilderDropdown<GoalType>(
-                      name: 'target_type',
-                      initialValue: goal?.type ?? GoalType.weight,
-                      decoration: InputDecoration(
-                        labelText: AppLocalizations.of(context)!.goalTypeLabel,
-                      ),
-                      items: GoalType.values
-                          .map(
-                            (e) => DropdownMenuItem(
-                              value: e,
-                              child: Text(
-                                e == GoalType.reps
-                                    ? AppLocalizations.of(context)!.goalTypeReps
-                                    : AppLocalizations.of(
-                                        context,
-                                      )!.goalTypeWeight,
-                              ),
-                            ),
-                          )
-                          .toList(),
+                    FormStepper(
+                      name: 'reps',
+                      label: l10n.targetRepsLabel,
+                      initialValue: goal?.reps.toDouble() ?? 10,
+                      isInteger: true,
                     ),
                   ],
                 ),
@@ -105,9 +101,10 @@ class _GoalsPageState extends State<GoalsPage> {
                   onPressed: () => Navigator.pop(context),
                   child: Text(AppLocalizations.of(context)!.cancel),
                 ),
-                TextButton(
+                FilledButton(
                   onPressed: () {
                     if (formKey.currentState?.saveAndValidate() ?? false) {
+                      HapticFeedback.mediumImpact();
                       final values = formKey.currentState!.value;
                       final newGoal = Goal(
                         id: goal?.id,
@@ -137,134 +134,101 @@ class _GoalsPageState extends State<GoalsPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text('Profile')),
-      body: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
           children: [
-            Padding(
-              padding: const EdgeInsets.all(16.0),
+            Expanded(
               child: Text(
-                'Settings',
-                style: Theme.of(context).textTheme.headlineSmall,
+                l10n.myGoalsTitle,
+                style: theme.textTheme.headlineSmall,
               ),
             ),
-            BlocBuilder<SettingsCubit, SettingsState>(
-              builder: (context, state) {
-                return ListTile(
-                  title: Text('Language'),
-                  subtitle: Text(_getLanguageName(state.locale.languageCode)),
-                  trailing: DropdownButton<String>(
-                    value: state.locale.languageCode,
-                    onChanged: (String? newValue) {
-                      if (newValue != null) {
-                        context.read<SettingsCubit>().changeLanguage(
-                          Locale(newValue),
-                        );
-                      }
-                    },
-                    items: [
-                      DropdownMenuItem(value: 'en', child: Text('English')),
-                      DropdownMenuItem(value: 'de', child: Text('Deutsch')),
-                      DropdownMenuItem(value: 'it', child: Text('Italiano')),
-                    ],
-                  ),
-                );
+            IconButton.filledTonal(
+              tooltip: l10n.addGoalTitle,
+              onPressed: () {
+                HapticFeedback.selectionClick();
+                _showGoalForm(context);
               },
-            ),
-            Divider(),
-            Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'My Goals',
-                    style: Theme.of(context).textTheme.headlineSmall,
-                  ),
-                  IconButton(
-                    onPressed: () => _showGoalForm(context),
-                    icon: Icon(Icons.add),
-                  ),
-                ],
-              ),
-            ),
-            BlocBuilder<GoalCubit, GoalState>(
-              builder: (context, state) {
-                if (state is GoalsLoading) {
-                  return Center(child: CircularProgressIndicator());
-                } else if (state is GoalsLoaded) {
-                  if (state.goals.isEmpty) {
-                    return Padding(
-                      padding: const EdgeInsets.all(16.0),
-                      child: Text('No goals set yet.'),
-                    );
-                  }
-                  return ListView.builder(
-                    shrinkWrap: true,
-                    physics: NeverScrollableScrollPhysics(),
-                    itemCount: state.goals.length,
-                    itemBuilder: (context, index) {
-                      final goal = state.goals[index];
-                      final exerciseNameState = context
-                          .read<ExerciseNameCubit>()
-                          .state;
-                      String exerciseName = 'Unknown Exercise';
-
-                      if (exerciseNameState is ExerciseNamesLoaded) {
-                        try {
-                          final exercise = exerciseNameState.exerciseNames
-                              .firstWhere((e) => e.id == goal.exerciseId);
-                          exerciseName = exercise.name;
-                        } catch (e) {
-                          // Handle case where exercise is not found
-                        }
-                      }
-
-                      return ListTile(
-                        title: Text(exerciseName),
-                        subtitle: Text('${goal.reps} reps @ ${goal.kgs} kg'),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            IconButton(
-                              icon: Icon(Icons.edit),
-                              onPressed: () => _showGoalForm(context, goal),
-                            ),
-                            IconButton(
-                              icon: Icon(Icons.delete),
-                              onPressed: () {
-                                context.read<GoalCubit>().deleteGoal(goal.id!);
-                              },
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                  );
-                } else if (state is GoalError) {
-                  return Center(child: Text('Error: ${state.message}'));
-                }
-                return Container();
-              },
+              icon: const Icon(Icons.add),
             ),
           ],
         ),
-      ),
+        const SizedBox(height: AppSpacing.sm),
+        Expanded(
+          child: BlocBuilder<GoalCubit, GoalState>(
+            builder: (context, state) {
+              if (state is GoalsLoading) {
+                return const Center(child: CircularProgressIndicator());
+              } else if (state is GoalsLoaded) {
+                if (state.goals.isEmpty) {
+                  return EmptyState(
+                    icon: Icons.flag_outlined,
+                    title: l10n.noGoalsSetYet,
+                    message: l10n.noGoalsHint,
+                  );
+                }
+                return SingleChildScrollView(
+                  child: BlocBuilder<ExerciseNameCubit, ExerciseNamesState>(
+                    builder: (context, exerciseNameState) {
+                      final names = {
+                        if (exerciseNameState is ExerciseNamesLoaded)
+                          for (final exercise
+                              in exerciseNameState.exerciseNames)
+                            exercise.id: exercise.name,
+                      };
+                      return ListCard(
+                        children: [
+                          for (final goal in state.goals)
+                            ListTile(
+                              contentPadding: const EdgeInsets.only(
+                                left: AppSpacing.md,
+                                right: AppSpacing.xs,
+                              ),
+                              title: Text(
+                                names[goal.exerciseId] ?? l10n.unknownExercise,
+                              ),
+                              subtitle: Text(
+                                l10n.goalSubtitle(goal.kgs, goal.reps),
+                              ),
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  IconButton(
+                                    tooltip: l10n.edit,
+                                    icon: const Icon(Icons.edit_outlined),
+                                    onPressed: () =>
+                                        _showGoalForm(context, goal),
+                                  ),
+                                  IconButton(
+                                    tooltip: l10n.delete,
+                                    icon: const Icon(Icons.delete_outline),
+                                    onPressed: () {
+                                      HapticFeedback.mediumImpact();
+                                      context.read<GoalCubit>().deleteGoal(
+                                        goal.id!,
+                                      );
+                                    },
+                                  ),
+                                ],
+                              ),
+                            ),
+                        ],
+                      );
+                    },
+                  ),
+                );
+              } else if (state is GoalError) {
+                return Center(child: Text(l10n.errorPrefix(state.message)));
+              }
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      ],
     );
-  }
-
-  String _getLanguageName(String code) {
-    switch (code) {
-      case 'en':
-        return 'English';
-      case 'de':
-        return 'Deutsch';
-      case 'it':
-        return 'Italiano';
-      default:
-        return 'Unknown';
-    }
   }
 }

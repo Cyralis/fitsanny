@@ -29,10 +29,16 @@ class TrainingRepository {
           training.toMap(),
           conflictAlgorithm: ConflictAlgorithm.replace,
         );
-        for (var exercise in training.exercises) {
+        for (var index = 0; index < training.exercises.length; index++) {
+          final exercise = training.exercises[index];
           await txn.insert(
             getDatabaseTable(DatabaseTablesEnum.trainingExercise),
-            {'training_id': id, 'exercise_id': exercise.id},
+            {
+              'training_id': id,
+              'exercise_id': exercise.id,
+              'position': index,
+              'planned_sets': exercise.plannedSets,
+            },
             conflictAlgorithm: ConflictAlgorithm.replace,
           );
         }
@@ -53,10 +59,10 @@ class TrainingRepository {
     List<Training> trainings = [];
     for (var trainingMap in trainingMaps) {
       final List<Map<String, dynamic>> exerciseMaps = await _database.rawQuery(
-        'SELECT e.*, en.name FROM ${getDatabaseTable(DatabaseTablesEnum.exercise)} e '
+        'SELECT e.*, en.name, te.planned_sets AS planned_sets FROM ${getDatabaseTable(DatabaseTablesEnum.exercise)} e '
         'LEFT JOIN ${getDatabaseTable(DatabaseTablesEnum.exerciseName)} en ON e.exercise_name_id = en.id '
         'LEFT JOIN ${getDatabaseTable(DatabaseTablesEnum.trainingExercise)} te ON e.id = te.exercise_id '
-        'WHERE te.training_id = ?',
+        'WHERE te.training_id = ? ORDER BY te.position, te.rowid',
         [trainingMap['id']],
       );
 
@@ -129,10 +135,16 @@ class TrainingRepository {
         whereArgs: [training.id],
       );
 
-      for (var exercise in updatedExercises) {
+      for (var index = 0; index < updatedExercises.length; index++) {
+        final exercise = updatedExercises[index];
         await txn.insert(
           getDatabaseTable(DatabaseTablesEnum.trainingExercise),
-          {'training_id': training.id, 'exercise_id': exercise.id},
+          {
+            'training_id': training.id,
+            'exercise_id': exercise.id,
+            'position': index,
+            'planned_sets': exercise.plannedSets,
+          },
           conflictAlgorithm: ConflictAlgorithm.replace,
         );
       }
@@ -150,10 +162,10 @@ class TrainingRepository {
 
     final trainingMap = trainingMaps.first;
     final List<Map<String, dynamic>> exerciseMaps = await _database.rawQuery(
-      'SELECT e.*, en.name FROM ${getDatabaseTable(DatabaseTablesEnum.exercise)} e '
+      'SELECT e.*, en.name, te.planned_sets AS planned_sets FROM ${getDatabaseTable(DatabaseTablesEnum.exercise)} e '
       'LEFT JOIN ${getDatabaseTable(DatabaseTablesEnum.exerciseName)} en ON e.exercise_name_id = en.id '
       'LEFT JOIN ${getDatabaseTable(DatabaseTablesEnum.trainingExercise)} te ON e.id = te.exercise_id '
-      'WHERE te.training_id = ?',
+      'WHERE te.training_id = ? ORDER BY te.position, te.rowid',
       [trainingMap['id']],
     );
 

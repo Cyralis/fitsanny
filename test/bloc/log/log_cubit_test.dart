@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:fitsanny/bloc/database/database_cubit.dart';
 import 'package:fitsanny/bloc/log/log_cubit.dart';
@@ -31,7 +33,9 @@ void main() {
       when(
         () => databaseCubit.databasePath,
       ).thenAnswer((_) async => 'path/to/db');
-      when(() => fileService.backupDatabase(any())).thenAnswer((_) async {});
+      when(
+        () => fileService.backupDatabase(any()),
+      ).thenAnswer((_) async => true);
 
       logCubit = LogCubit(
         repository: logRepository,
@@ -55,16 +59,61 @@ void main() {
         return logCubit;
       },
       act: (cubit) async {
-        // 1. Load initial view
         await cubit.loadLogsTimeSpan(DateTime.now(), DateTime.now());
-
-        // 2. Add new log
-        // We expect the repository to be called again for getLogsBetween due to reload
         await cubit.addLogs([log2]);
       },
       verify: (_) {
-        // Verify getLogsBetween was called twice (initial load + reload)
         verify(() => logRepository.getLogsBetween(any(), any())).called(2);
+      },
+    );
+
+    test('addLogs waits for its backup before reporting success', () async {
+      final backup = Completer<bool>();
+      when(
+        () => logRepository.insertLogs(any()),
+      ).thenAnswer((_) async => [log2]);
+      when(
+        () => fileService.backupDatabase(any()),
+      ).thenAnswer((_) => backup.future);
+
+      bool? completed;
+      final write = logCubit.addLogs([
+        log2,
+      ], onComplete: (success, {data}) => completed = success);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(completed, isNull);
+      backup.complete(true);
+      await write;
+      expect(completed, isTrue);
+      await logCubit.close();
+    });
+
+    test(
+      'addLogs reports a saved log when backup storage is unavailable',
+      () async {
+        when(
+          () => logRepository.insertLogs(any()),
+        ).thenAnswer((_) async => [log2]);
+        when(
+          () => fileService.backupDatabase(any()),
+        ).thenAnswer((_) async => false);
+
+        dynamic completionData;
+        bool? completed;
+        await logCubit.addLogs(
+          [log2],
+          onComplete: (success, {data}) {
+            completed = success;
+            completionData = data;
+          },
+        );
+
+        expect(completed, isFalse);
+        expect(completionData, containsPair('saved', true));
+        expect(logCubit.state, isA<LogError>());
+        expect((logCubit.state as LogError).message, contains('saved locally'));
+        await logCubit.close();
       },
     );
   });

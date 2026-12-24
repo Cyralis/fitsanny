@@ -23,7 +23,8 @@ final String createTrainingTableQuery =
     '''
 CREATE TABLE ${getDatabaseTable(DatabaseTablesEnum.training)}(
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  title TEXT
+  title TEXT,
+  description TEXT
 )
 ''';
 final String createTrainingExercisesTableQuery =
@@ -31,6 +32,8 @@ final String createTrainingExercisesTableQuery =
 CREATE TABLE ${getDatabaseTable(DatabaseTablesEnum.trainingExercise)}(
   training_id INTEGER,
   exercise_id INTEGER,
+  position INTEGER NOT NULL DEFAULT 0,
+  planned_sets INTEGER NOT NULL DEFAULT 3,
   FOREIGN KEY(training_id) REFERENCES ${getDatabaseTable(DatabaseTablesEnum.training)}(id) ON DELETE CASCADE,
   FOREIGN KEY(exercise_id) REFERENCES ${getDatabaseTable(DatabaseTablesEnum.exercise)}(id)
 )
@@ -53,7 +56,7 @@ CREATE TABLE ${getDatabaseTable(DatabaseTablesEnum.set)}(
   reps INTEGER,
   kgs REAL,
   FOREIGN KEY(exercise_id) REFERENCES ${getDatabaseTable(DatabaseTablesEnum.exercise)}(id),
-  FOREIGN KEY(log_id) REFERENCES ${getDatabaseTable(DatabaseTablesEnum.log)}(id)
+  FOREIGN KEY(log_id) REFERENCES ${getDatabaseTable(DatabaseTablesEnum.log)}(id) ON DELETE CASCADE
 )
     ''';
 
@@ -65,6 +68,6 @@ CREATE TABLE ${getDatabaseTable(DatabaseTablesEnum.goal)}(
   reps INTEGER,
   kgs REAL,
   target_type TEXT,
-  FOREIGN KEY(exercise_id) REFERENCES ${getDatabaseTable(DatabaseTablesEnum.exercise)}(id)
+  FOREIGN KEY(exercise_id) REFERENCES ${getDatabaseTable(DatabaseTablesEnum.exerciseName)}(id)
 )
 ''';

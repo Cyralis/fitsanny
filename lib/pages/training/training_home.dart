@@ -1,4 +1,5 @@
 import 'package:fitsanny/bloc/training/training_cubit.dart';
+import 'package:fitsanny/l10n/app_localizations.dart';
 import 'package:fitsanny/pages/training/trainings_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -25,7 +26,9 @@ class _TrainingHomeState extends State<TrainingHome> {
         } else {
           return Center(
             child: Text(
-              "TrainingHome::build - State RuntimeType: ${state.runtimeType}",
+              AppLocalizations.of(
+                context,
+              )!.errorPrefix(state is TrainingsError ? state.message : ''),
             ),
           );
         }

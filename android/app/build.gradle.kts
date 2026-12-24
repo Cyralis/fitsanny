@@ -15,6 +15,23 @@ if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(FileInputStream(keystorePropertiesFile))
 }
 
+val requestedTasks = gradle.startParameter.taskNames.map { it.substringAfterLast(':') }
+val releasePackagingRequested = requestedTasks.any { task ->
+    task in listOf("assemble", "build", "bundle") ||
+        (task.contains("Release") &&
+            listOf("assemble", "bundle", "package").any(task::startsWith))
+}
+if (releasePackagingRequested) {
+    check(
+        keystorePropertiesFile.isFile &&
+            listOf("keyAlias", "keyPassword", "storeFile", "storePassword")
+                .all { !keystoreProperties.getProperty(it).isNullOrBlank() } &&
+            keystoreProperties.getProperty("storeFile")?.let { file(it).isFile } == true
+    ) {
+        "Release packaging requires valid credentials in android/key.properties and an existing keystore file."
+    }
+}
+
 dependencies {
     implementation(platform("com.google.firebase:firebase-bom:34.6.0"))
     implementation("com.google.android.material:material:1.13.0")
@@ -45,10 +62,10 @@ android {
 
     signingConfigs {
         create("release") {
-            keyAlias = keystoreProperties["keyAlias"] as String
-            keyPassword = keystoreProperties["keyPassword"] as String
-            storeFile = keystoreProperties["storeFile"]?.let { file(it) }
-            storePassword = keystoreProperties["storePassword"] as String
+            keyAlias = keystoreProperties.getProperty("keyAlias")
+            keyPassword = keystoreProperties.getProperty("keyPassword")
+            storeFile = keystoreProperties.getProperty("storeFile")?.let { file(it) }
+            storePassword = keystoreProperties.getProperty("storePassword")
         }
     }
 

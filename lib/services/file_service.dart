@@ -4,144 +4,121 @@ import 'package:file_picker/file_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 class FileService {
-  /// Request storage permissions
-  /// Returns true if permission is granted
+  FileService({String? backupDirectory}) : _backupDirectory = backupDirectory;
+
+  final String? _backupDirectory;
+
+  /// Request storage permissions only when a backup operation needs them.
   Future<bool> requestStoragePermission() async {
     try {
       if (Platform.isAndroid) {
-        // Check if we are on Android 11+ (API 30+)
-        // On Android 11+, we need MANAGE_EXTERNAL_STORAGE to access shared Documents folder
-        // especially for files created by previous installations
-        final manageExternalStorageStatus =
-            await Permission.manageExternalStorage.status;
+        final manageStatus = await Permission.manageExternalStorage.status;
+        if (manageStatus.isGranted) return true;
 
-        if (manageExternalStorageStatus.isGranted) {
-          return true;
-        }
+        final manageRequest = await Permission.manageExternalStorage.request();
+        if (manageRequest.isGranted) return true;
 
-        final manageExternalStorageRequest = await Permission
-            .manageExternalStorage
-            .request();
-
-        if (manageExternalStorageRequest.isGranted) {
-          return true;
-        }
-
-        // Fallback for older Android versions (< 11)
-        final status = await Permission.storage.request();
-
-        if (status.isGranted) {
-          return true;
-        } else if (status.isPermanentlyDenied) {
-          // Don't automatically open settings - let the UI handle this
-          return false;
-        }
-        return false;
+        final storageStatus = await Permission.storage.request();
+        return storageStatus.isGranted;
       }
-      return true; // iOS doesn't need this permission
+      return true;
     } catch (e) {
       return false;
     }
   }
 
-  /// Open app settings for the user to manually grant permissions
   Future<void> openStorageSettings() async {
     await openAppSettings();
   }
 
-  Future<void> saveFile(String fileName, List<int> bytes) async {
-    String? selectedDirectory = await FilePicker.platform.getDirectoryPath();
+  Future<bool> saveFile(String fileName, List<int> bytes) async {
+    final selectedDirectory = await FilePicker.platform.getDirectoryPath();
+    if (selectedDirectory == null) return false;
 
-    if (selectedDirectory != null) {
-      final File file = File('$selectedDirectory/$fileName');
-      await file.writeAsBytes(bytes);
-    } else {
-      // User canceled the picker
-    }
+    await File('$selectedDirectory/$fileName').writeAsBytes(bytes, flush: true);
+    return true;
   }
 
-  /// Get the backup directory in external storage Documents folder
-  /// This persists even after app uninstallation
-  ///
-  /// Set [skipPermissionCheck] to true if permissions have already been verified
-  /// to avoid redundant permission requests that can cause hangs
-  Future<String?> getBackupDirectory({bool skipPermissionCheck = false}) async {
+  /// Get the backup directory in external storage Documents folder.
+  Future<String?> getBackupDirectory() async {
     try {
-      // Request permission first (unless skipped)
-      if (!skipPermissionCheck) {
-        final hasPermission = await requestStoragePermission();
-        if (!hasPermission) {
-          return null;
-        }
+      if (_backupDirectory != null) {
+        await Directory(_backupDirectory).create(recursive: true);
+        return _backupDirectory;
+      }
+
+      if (!await requestStoragePermission()) {
+        return null;
       }
 
       final documentsDir = await ExternalPath.getExternalStoragePublicDirectory(
         ExternalPath.DIRECTORY_DOCUMENTS,
       );
-
       final backupDir = Directory('$documentsDir/Fitsanny');
-
-      if (!await backupDir.exists()) {
-        await backupDir.create(recursive: true);
-      }
-
+      await backupDir.create(recursive: true);
       return backupDir.path;
     } catch (e) {
       return null;
     }
   }
 
-  Future<void> backupDatabase(String databasePath) async {
+  Future<bool> backupDatabase(String databasePath) async {
     final backupDir = await getBackupDirectory();
-    if (backupDir != null) {
-      final dbFile = File(databasePath);
-      if (await dbFile.exists()) {
-        final backupFile = File('$backupDir/fitsanny_backup.db');
-        await dbFile.copy(backupFile.path);
-      }
+    if (backupDir == null) return false;
+
+    final dbFile = File(databasePath);
+    if (!await dbFile.exists()) {
+      throw FileSystemException('Database file does not exist', databasePath);
+    }
+
+    final backupFile = File('$backupDir/fitsanny_backup.db');
+    final temporaryFile = File(
+      '${backupFile.path}.${DateTime.now().microsecondsSinceEpoch}.tmp',
+    );
+    try {
+      await dbFile.copy(temporaryFile.path);
+      await temporaryFile.rename(backupFile.path);
+      return true;
+    } finally {
+      if (await temporaryFile.exists()) await temporaryFile.delete();
     }
   }
 
-  /// Check if a backup file exists
-  /// Set [skipPermissionCheck] to true if permissions have already been verified
-  Future<bool> hasBackup({bool skipPermissionCheck = false}) async {
-    try {
-      final backupDir = await getBackupDirectory(
-        skipPermissionCheck: skipPermissionCheck,
-      );
-      if (backupDir != null) {
-        final backupFile = File('$backupDir/fitsanny_backup.db');
-        final exists = await backupFile.exists();
-        return exists;
-      }
-      return false;
-    } catch (e) {
-      return false;
+  /// Check for a backup. Throws when storage access is unavailable so startup
+  /// cannot mistake an inaccessible backup for an absent one.
+  Future<bool> hasBackup() async {
+    final backupDir = await getBackupDirectory();
+    if (backupDir == null) {
+      throw FileSystemException('Backup storage is unavailable');
     }
+    return File('$backupDir/fitsanny_backup.db').exists();
   }
 
-  /// Restore database from backup file
-  /// Returns true if restore was successful, false otherwise
-  /// Set [skipPermissionCheck] to true if permissions have already been verified
-  Future<bool> restoreDatabase(
-    String databasePath, {
-    bool skipPermissionCheck = false,
-  }) async {
-    try {
-      final backupDir = await getBackupDirectory(
-        skipPermissionCheck: skipPermissionCheck,
+  /// Restore only into a missing database; the existing backup is left intact.
+  Future<bool> restoreDatabase(String databasePath) async {
+    final backupDir = await getBackupDirectory();
+    if (backupDir == null) {
+      throw FileSystemException('Backup storage is unavailable');
+    }
+
+    final backupFile = File('$backupDir/fitsanny_backup.db');
+    if (!await backupFile.exists()) return false;
+
+    final databaseFile = File(databasePath);
+    if (await databaseFile.exists()) {
+      throw FileSystemException(
+        'Refusing to overwrite an existing database',
+        databasePath,
       );
-      if (backupDir != null) {
-        final backupFile = File('$backupDir/fitsanny_backup.db');
-        if (await backupFile.exists()) {
-          final dbFile = File(databasePath);
-          await backupFile.copy(dbFile.path);
-          return true;
-        }
-      }
-      return false;
-    } catch (e) {
-      return false;
+    }
+
+    final temporaryFile = File('$databasePath.restore.tmp');
+    try {
+      await backupFile.copy(temporaryFile.path);
+      await temporaryFile.rename(databasePath);
+      return true;
+    } finally {
+      if (await temporaryFile.exists()) await temporaryFile.delete();
     }
   }
 }

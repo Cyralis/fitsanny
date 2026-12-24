@@ -1,6 +1,10 @@
 import 'package:fitsanny/bloc/log/log_cubit.dart';
+import 'package:fitsanny/components/empty_state.dart';
+import 'package:fitsanny/components/list_card.dart';
 import 'package:fitsanny/pages/logger/logger_cubit.dart';
+import 'package:fitsanny/theme.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:fitsanny/l10n/app_localizations.dart';
@@ -25,64 +29,82 @@ class _LoggerHomeState extends State<LoggerHome> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(AppLocalizations.of(context)!.trainingHistoryTitle),
-      ),
-      body: BlocBuilder<LogCubit, LogState>(
-        builder: (context, state) {
-          if (state is LogsLoading) {
-            return Center(child: CircularProgressIndicator());
-          } else if (state is LogsLoaded) {
-            if (state.logs.isEmpty) {
-              return Center(
-                child: Text(AppLocalizations.of(context)!.noLogsFound),
-              );
-            }
-            return ListView.builder(
-              itemCount: state.logs.length,
-              itemBuilder: (context, index) {
-                final log = state.logs[index];
-                return ListTile(
-                  title: Text(
-                    '${log.trainingName ?? 'Unknown Training'} - ${DateFormat('yyyy-MM-dd').format(log.createdAt ?? DateTime.now())}',
-                  ),
-                  subtitle: Text(
-                    AppLocalizations.of(context)!.setsCount(log.sets.length),
-                  ),
-                  onTap: () {
-                    context.go('/log/edit', extra: log);
-                  },
-                );
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            l10n.trainingHistoryTitle,
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Expanded(
+            child: BlocBuilder<LogCubit, LogState>(
+              builder: (context, state) {
+                if (state is LogsLoading) {
+                  return Center(child: CircularProgressIndicator());
+                } else if (state is LogsLoaded) {
+                  if (state.logs.isEmpty) {
+                    return EmptyState(
+                      icon: Icons.edit_note_outlined,
+                      title: l10n.noLogsTitle,
+                      message: l10n.noLogsFound,
+                    );
+                  }
+                  final date = DateFormat.yMMMd(
+                    Localizations.localeOf(context).toString(),
+                  );
+                  return SingleChildScrollView(
+                    padding: const EdgeInsets.only(bottom: 88),
+                    child: ListCard(
+                      children: [
+                        for (final log in state.logs)
+                          ListTile(
+                            title: Text(
+                              log.trainingName ?? l10n.unknownTraining,
+                            ),
+                            subtitle: Text(
+                              [
+                                if (log.createdAt != null)
+                                  date.format(log.createdAt!),
+                                l10n.setsCount(log.sets.length),
+                              ].join(' · '),
+                            ),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () {
+                              HapticFeedback.selectionClick();
+                              context.go('/log/edit', extra: log);
+                            },
+                          ),
+                      ],
+                    ),
+                  );
+                } else if (state is LogError) {
+                  return Center(child: Text(l10n.errorPrefix(state.message)));
+                }
+                return Container();
               },
-            );
-          } else if (state is LogError) {
-            return Center(
-              child: Text(
-                AppLocalizations.of(context)!.errorPrefix(state.message),
-              ),
-            );
-          }
-          return Container();
-        },
+            ),
+          ),
+        ],
       ),
       floatingActionButton: BlocBuilder<LoggerCubit, LoggerState>(
         builder: (context, loggerState) {
           return FloatingActionButton(
+            tooltip: l10n.newLogTooltip,
             onPressed: () {
+              HapticFeedback.mediumImpact();
               if (loggerState.training == null) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      AppLocalizations.of(context)!.pleaseChooseTraining,
-                    ),
-                  ),
+                  SnackBar(content: Text(l10n.pleaseChooseTraining)),
                 );
               } else {
                 context.go('/log/new');
               }
             },
-            child: Icon(Icons.add),
+            child: const Icon(Icons.add),
           );
         },
       ),

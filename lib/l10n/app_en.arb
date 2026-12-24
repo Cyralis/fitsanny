@@ -1,9 +1,9 @@
 {
   "@@locale": "en",
-  "homeGreeting": "Good {timeOfDay}, Sanny 🧚🏼‍♀️",
-  "homeTimeOfDayMorning": "Morning",
-  "homeTimeOfDayAfternoon": "Afternoon",
-  "homeTimeOfDayEvening": "Evening",
+  "homeGreeting": "Good {timeOfDay}, Sanny",
+  "homeTimeOfDayMorning": "morning",
+  "homeTimeOfDayAfternoon": "afternoon",
+  "homeTimeOfDayEvening": "evening",
   "@homeGreeting": {
     "placeholders": {
       "timeOfDay": {
@@ -11,26 +11,7 @@
       }
     }
   },
-  "homeSubtitle": "☀️ Looks like a great moment for a training ☀️",
-  "noGoalsSet": "No goals set yet. Go to Profile > Goals to add some!",
-  "goalCurrent": "Current: {current}kg",
-  "@goalCurrent": {
-    "placeholders": {
-      "current": {
-        "type": "double",
-        "format": "decimalPattern"
-      }
-    }
-  },
-  "goalTarget": "Goal: {target}kg",
-  "@goalTarget": {
-    "placeholders": {
-      "target": {
-        "type": "double",
-        "format": "decimalPattern"
-      }
-    }
-  },
+  "homeSubtitle": "Looks like a great moment for a training",
   "reps": "{count} reps",
   "@reps": {
     "placeholders": {
@@ -39,9 +20,9 @@
       }
     }
   },
-  "trainingHistoryTitle": "Training History",
-  "noLogsFound": "No logs found for the last 30 days.",
-  "setsCount": "{count} sets",
+  "trainingHistoryTitle": "Training history",
+  "noLogsFound": "Nothing logged in the last 30 days.",
+  "setsCount": "{count, plural, one{{count} set} other{{count} sets}}",
   "@setsCount": {
     "placeholders": {
       "count": {
@@ -50,40 +31,39 @@
     }
   },
   "dateLabel": "Date",
-  "removeSet": "Remove a set",
-  "addSet": "Add one more set!",
+  "removeSet": "Remove set",
+  "addSet": "Add set",
   "save": "Save",
   "cancel": "Cancel",
-  "myGoalsTitle": "My Goals",
-  "noGoalsSetYet": "No goals set yet.",
-  "goalSubtitle": "{reps} reps @ {kgs} kg",
+  "myGoalsTitle": "My goals",
+  "noGoalsSetYet": "No goals yet",
+  "goalSubtitle": "{kgs} kg × {reps} reps",
   "@goalSubtitle": {
     "placeholders": {
+      "kgs": {
+        "type": "double",
+        "format": "decimalPattern"
+      },
       "reps": {
         "type": "int"
-      },
-      "kgs": {
-        "type": "double"
       }
     }
   },
-  "addGoalTitle": "Add Goal",
-  "editGoalTitle": "Edit Goal",
+  "addGoalTitle": "Add goal",
+  "editGoalTitle": "Edit goal",
   "exerciseLabel": "Exercise",
-  "targetRepsLabel": "Target Reps",
-  "targetKgsLabel": "Target Kgs",
+  "targetRepsLabel": "Target reps",
+  "targetKgsLabel": "Target weight (kg)",
   "loading": "Loading...",
-  "saveExercise": "Save Exercise",
-  "updateTrainingTitle": "Update Training",
-  "noTrainingsAvailable": "No trainings available, add one now!",
-  "loadingTrainings": "Loading trainings...",
-  "addTraining": "Add Training",
-  "exerciseNameLabel": "Exercise Name",
+  "updateTrainingTitle": "Edit training",
+  "noTrainingsAvailable": "Add one to start logging your sets.",
+  "addTraining": "Add training",
+  "exerciseNameLabel": "Exercise name",
   "titleLabel": "Title",
   "descriptionLabel": "Description",
-  "addExercise": "Add Exercise",
-  "chooseTrainingHint": "Choose a training...",
-  "setLabel": "Set #{count}",
+  "addExercise": "Add exercise",
+  "chooseTrainingHint": "Choose a training",
+  "setLabel": "set {count}",
   "@setLabel": {
     "placeholders": {
       "count": {
@@ -91,8 +71,8 @@
       }
     }
   },
-  "kgsLabel": "kgs",
-  "repsLabel": "reps",
+  "kgsLabel": "Weight (kg)",
+  "repsLabel": "Reps",
   "errorPrefix": "Error: {message}",
   "@errorPrefix": {
     "placeholders": {
@@ -105,8 +85,178 @@
   "trainingTooltip": "Training",
   "logTooltip": "Log",
   "goalsTooltip": "Goals",
-  "pleaseChooseTraining": "Please choose a training first",
-  "goalTypeLabel": "Goal Type",
+  "pleaseChooseTraining": "Choose a training first",
+  "goalTypeLabel": "Goal type",
   "goalTypeReps": "Reps",
-  "goalTypeWeight": "Weight"
+  "goalTypeWeight": "Weight",
+  "setsLabel": "Sets",
+  "reorderExerciseTooltip": "Reorder exercise",
+  "calendarTooltip": "Calendar",
+  "calendarTitle": "Performance calendar",
+  "previousMonthTooltip": "Previous month",
+  "nextMonthTooltip": "Next month",
+  "monthlyWorkouts": "Workouts this month: {count}",
+  "@monthlyWorkouts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "volumeChartTitle": "Daily volume",
+  "totalVolume": "Total volume: {volume} kg",
+  "@totalVolume": {
+    "placeholders": {
+      "volume": {
+        "type": "double",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "dailyVolume": "Selected day volume: {volume} kg",
+  "@dailyVolume": {
+    "placeholders": {
+      "volume": {
+        "type": "double",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "dailyDetails": "Daily details",
+  "exerciseProgressDetails": "Exercise progress details",
+  "selectExercise": "Choose an exercise",
+  "startingWeight": "Starting weight: {weight} kg",
+  "@startingWeight": {
+    "placeholders": {
+      "weight": {
+        "type": "double",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "latestWeight": "Latest weight: {weight} kg",
+  "@latestWeight": {
+    "placeholders": {
+      "weight": {
+        "type": "double",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "weightChange": "Change: {change} kg ({percent}%)",
+  "@weightChange": {
+    "placeholders": {
+      "change": {
+        "type": "double",
+        "format": "decimalPattern"
+      },
+      "percent": {
+        "type": "double",
+        "format": "decimalPatternDigits",
+        "optionalParameters": {
+          "decimalDigits": 1
+        }
+      }
+    }
+  },
+  "noExerciseHistory": "No saved performance for this exercise.",
+  "noExerciseSessionsThisMonth": "No sessions for this exercise this month.",
+  "noWorkoutsThisMonth": "No workouts this month.",
+  "noWorkoutsOnDay": "No workouts on this day.",
+  "unknownTraining": "Workout",
+  "goalProgress": "{current} of {target} kg",
+  "@goalProgress": {
+    "placeholders": {
+      "current": {
+        "type": "double",
+        "format": "decimalPattern"
+      },
+      "target": {
+        "type": "double",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "goalProgressReps": "{current} of {target} reps",
+  "@goalProgressReps": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "target": {
+        "type": "int"
+      }
+    }
+  },
+  "weightValue": "{weight} kg",
+  "@weightValue": {
+    "placeholders": {
+      "weight": {
+        "type": "double",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "noLogsTitle": "No logs yet",
+  "newLogTooltip": "New log",
+  "setColumn": "Set",
+  "noGoalsHint": "Set a target weight or reps for an exercise.",
+  "noTrainingsTitle": "No trainings yet",
+  "exercisesCount": "{count, plural, one{{count} exercise} other{{count} exercises}}",
+  "@exercisesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "workoutsCount": "{count, plural, one{{count} workout} other{{count} workouts}}",
+  "@workoutsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "exerciseNumber": "Exercise {count}",
+  "@exerciseNumber": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "newExerciseTitle": "New exercise",
+  "create": "Create",
+  "noExercisesFound": "No exercises found",
+  "noTrainingsFound": "No trainings found",
+  "unknownExercise": "Unknown exercise",
+  "invalidNumber": "Enter a valid number",
+  "titleRequired": "Enter a title",
+  "increaseTooltip": "Increase",
+  "decreaseTooltip": "Decrease",
+  "edit": "Edit",
+  "delete": "Delete",
+  "logSavedBackupFailed": "Log saved, but the backup failed: {message}",
+  "@logSavedBackupFailed": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "profileTitle": "Profile",
+  "settingsTitle": "Settings",
+  "languageLabel": "Language",
+  "exportData": "Export data",
+  "exportDataHint": "Save a copy of your database",
+  "exportSaved": "Database export saved",
+  "exportFailed": "Export failed: {message}",
+  "@exportFailed": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  }
 }

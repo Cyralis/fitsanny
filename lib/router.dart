@@ -1,5 +1,7 @@
 import 'package:fitsanny/pages/goals/goals_page.dart';
+import 'package:fitsanny/pages/profile/profile_page.dart';
 import 'package:fitsanny/pages/home/home.dart';
+import 'package:fitsanny/pages/calendar/calendar_page.dart';
 import 'package:fitsanny/pages/logger/logger_details.dart';
 import 'package:fitsanny/pages/logger/logger_home.dart';
 import 'package:fitsanny/pages/logger/logger_shell_router.dart';
@@ -9,7 +11,41 @@ import 'package:fitsanny/pages/training/training_form.dart';
 import 'package:fitsanny/pages/training/training_home.dart';
 import 'package:fitsanny/pages/training/update_training_page.dart';
 import 'package:fitsanny/shell_route_builder.dart';
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+
+/// Tabs switch in place: their pages are transparent, so a slide would show
+/// both at once.
+///
+/// Not a NoTransitionPage: on iOS that rebuilds its child when a page opens on
+/// top, which reloads the trainings and closes the training form.
+class _TabPage extends Page<void> {
+  const _TabPage({required super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Route<void> createRoute(BuildContext context) => _TabRoute(this);
+}
+
+class _TabRoute extends PageRoute<void> with MaterialRouteTransitionMixin {
+  _TabRoute(_TabPage page) : super(settings: page);
+
+  @override
+  Widget buildContent(BuildContext context) => (settings as _TabPage).child;
+
+  @override
+  bool get maintainState => true;
+
+  @override
+  Duration get transitionDuration => Duration.zero;
+
+  @override
+  Duration get reverseTransitionDuration => Duration.zero;
+}
+
+GoRouterPageBuilder _tab(Widget page) =>
+    (context, state) => _TabPage(key: state.pageKey, child: page);
 
 final _router = GoRouter(
   initialLocation: '/home',
@@ -23,10 +59,11 @@ final _router = GoRouter(
         return state.fullPath;
       },
       routes: [
-        GoRoute(path: '/home', builder: (context, state) => const HomePage()),
+        GoRoute(path: '/home', pageBuilder: _tab(const HomePage())),
+        GoRoute(path: '/calendar', pageBuilder: _tab(const CalendarPage())),
         GoRoute(
           path: '/training',
-          builder: (context, state) => const TrainingHome(),
+          pageBuilder: _tab(const TrainingHome()),
           routes: [
             GoRoute(
               path: '/new',
@@ -42,11 +79,14 @@ final _router = GoRouter(
           ],
         ),
         ShellRoute(
-          builder: loggerShellRouterBuilder,
+          pageBuilder: (context, state, child) => _TabPage(
+            key: state.pageKey,
+            child: loggerShellRouterBuilder(context, state, child),
+          ),
           routes: [
             GoRoute(
               path: '/log',
-              builder: (context, state) => const LoggerHome(),
+              pageBuilder: _tab(const LoggerHome()),
               routes: [
                 GoRoute(
                   path: '/new',
@@ -63,9 +103,10 @@ final _router = GoRouter(
             ),
           ],
         ),
-        GoRoute(path: '/goals', builder: (context, state) => const GoalsPage()),
+        GoRoute(path: '/goals', pageBuilder: _tab(const GoalsPage())),
       ],
     ),
+    GoRoute(path: '/profile', builder: (context, state) => const ProfilePage()),
   ],
 );
 

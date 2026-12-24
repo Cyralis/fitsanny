@@ -6,6 +6,7 @@ class Exercise extends Equatable {
   final String? exerciseName;
   final int reps;
   final double kgs;
+  final int plannedSets;
 
   const Exercise({
     this.id,
@@ -13,6 +14,7 @@ class Exercise extends Equatable {
     required this.exerciseNameId,
     required this.reps,
     required this.kgs,
+    this.plannedSets = 3,
   });
 
   const Exercise.empty()
@@ -20,6 +22,7 @@ class Exercise extends Equatable {
       exerciseNameId = 0,
       reps = 1,
       kgs = 5.0,
+      plannedSets = 3,
       exerciseName = null;
 
   factory Exercise.fromJson(Map<String, dynamic> json) {
@@ -29,6 +32,7 @@ class Exercise extends Equatable {
       exerciseName: json['name'],
       reps: json['reps'],
       kgs: json['kgs'],
+      plannedSets: json['planned_sets'] ?? 3,
     );
   }
 
@@ -47,13 +51,19 @@ class Exercise extends Equatable {
   }
 
   @override
-  List<Object?> get props => [id, exerciseNameId, reps, kgs];
+  List<Object?> get props => [id, exerciseNameId, reps, kgs, plannedSets];
 
-  Exercise copyWith({int? id, int? exerciseNameId, int? reps, double? kgs}) =>
-      Exercise(
-        id: id ?? this.id,
-        exerciseNameId: exerciseNameId ?? this.exerciseNameId,
-        reps: reps ?? this.reps,
-        kgs: kgs ?? this.kgs,
-      );
+  Exercise copyWith({
+    int? id,
+    int? exerciseNameId,
+    int? reps,
+    double? kgs,
+    int? plannedSets,
+  }) => Exercise(
+    id: id ?? this.id,
+    exerciseNameId: exerciseNameId ?? this.exerciseNameId,
+    reps: reps ?? this.reps,
+    kgs: kgs ?? this.kgs,
+    plannedSets: plannedSets ?? this.plannedSets,
+  );
 }
