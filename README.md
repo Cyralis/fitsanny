@@ -28,7 +28,6 @@ This project is built using **Flutter** and leverages a robust set of packages f
 - **Localization**: [intl](https://pub.dev/packages/intl)
 - **Utilities**:
   - [equatable](https://pub.dev/packages/equatable) for value equality.
-  - [uuid](https://pub.dev/packages/uuid) for unique identifiers.
   - [shared_preferences](https://pub.dev/packages/shared_preferences) for simple key-value storage.
   - [file_picker](https://pub.dev/packages/file_picker) & [permission_handler](https://pub.dev/packages/permission_handler) for file operations.
 

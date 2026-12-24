@@ -42,8 +42,21 @@ class TrainingsView extends StatelessWidget {
                               direction: DismissDirection.endToStart,
                               onDismissed: (_) {
                                 HapticFeedback.mediumImpact();
+                                final messenger = ScaffoldMessenger.of(context);
+                                final l10n = AppLocalizations.of(context)!;
                                 context.read<TrainingCubit>().removeTraining(
                                   training.id!,
+                                  onBackedUp: (backedUp) {
+                                    if (!backedUp) {
+                                      messenger.showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            l10n.deletedBackupFailed,
+                                          ),
+                                        ),
+                                      );
+                                    }
+                                  },
                                 );
                               },
                               background: Container(

@@ -46,11 +46,20 @@ class ExerciseForm extends StatelessWidget {
                               ?.value ??
                           '';
                       if (name.isNotEmpty) {
+                        // Captured before the dialog closes, so the warning outlives it.
+                        final messenger = ScaffoldMessenger.of(context);
                         context.read<ExerciseNameCubit>().addExerciseName(
                           name,
                           onComplete: (id) {
                             // propagate to optional callback passed by caller
                             onComplete?.call(id);
+                          },
+                          onBackupFailed: () {
+                            messenger.showSnackBar(
+                              SnackBar(
+                                content: Text(l10n.exerciseSavedBackupFailed),
+                              ),
+                            );
                           },
                         );
                         Navigator.pop(

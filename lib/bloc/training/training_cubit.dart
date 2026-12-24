@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:fitsanny/bloc/database/backup_or_throw.dart';
 import 'package:fitsanny/bloc/database/database_cubit.dart';
 import 'package:fitsanny/model/exercise.dart';
 import 'package:fitsanny/repositories/training_repository.dart';
@@ -43,12 +44,7 @@ class TrainingCubit extends Cubit<TrainingState> {
     if (state is NewTraining) {
       try {
         await _trainingRepository.insertTraining(training);
-        final trainings = await _trainingRepository.getTrainings();
-        emit(TrainingsLoaded(trainings));
-        onComplete?.call(true);
-
-        // Trigger backup
-        _fileService.backupDatabase(await _databaseCubit.databasePath);
+        onComplete?.call(await _backupAndReload());
       } catch (e) {
         onComplete?.call(false);
         debugPrint(e.toString()); //TODO - Snackbar
@@ -56,14 +52,10 @@ class TrainingCubit extends Cubit<TrainingState> {
     }
   }
 
-  Future<void> removeTraining(int id) async {
+  Future<void> removeTraining(int id, {Function(bool)? onBackedUp}) async {
     try {
       await _trainingRepository.deleteTraining(id);
-      final trainings = await _trainingRepository.getTrainings();
-      emit(TrainingsLoaded(trainings));
-
-      // Trigger backup
-      _fileService.backupDatabase(await _databaseCubit.databasePath);
+      onBackedUp?.call(await _backupAndReload());
     } catch (e) {
       debugPrint(e.toString()); //TODO - Snackbar
     }
@@ -75,16 +67,29 @@ class TrainingCubit extends Cubit<TrainingState> {
   }) async {
     try {
       await _trainingRepository.updateTraining(training);
-      final trainings = await _trainingRepository.getTrainings();
-      emit(TrainingsLoaded(trainings));
-      onComplete?.call(true);
-
-      // Trigger backup
-      _fileService.backupDatabase(await _databaseCubit.databasePath);
+      onComplete?.call(await _backupAndReload());
     } catch (e) {
       onComplete?.call(false);
       debugPrint(e.toString()); //TODO - Snackbar
     }
+  }
+
+  /// Runs after a successful write. Returns false if the backup failed.
+  Future<bool> _backupAndReload() async {
+    // Blocks a second Save and drops a dismissed row while the backup runs.
+    emit(TrainingsLoading());
+    String? backupError;
+    try {
+      await backupOrThrow(_fileService, _databaseCubit);
+    } catch (e) {
+      backupError = 'Training saved locally, but backup failed: $e';
+      debugPrint(backupError);
+    }
+    final trainings = await _trainingRepository.getTrainings();
+    if (backupError != null) emit(TrainingsError(backupError));
+    // Always end loaded: the change is in the database.
+    emit(TrainingsLoaded(trainings));
+    return backupError == null;
   }
 
   void addExerciseToNewTraining(Exercise exercise) {

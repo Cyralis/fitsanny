@@ -52,35 +52,31 @@ class TrainingRepository {
   }
 
   Future<List<Training>> getTrainings() async {
-    final List<Map<String, dynamic>> trainingMaps = await _database.query(
-      'training',
+    final rows = await _database.rawQuery(
+      'SELECT e.*, en.name, te.planned_sets AS planned_sets, t.id AS training_id, t.title AS training_title, t.description AS training_description '
+      'FROM ${getDatabaseTable(DatabaseTablesEnum.training)} t '
+      'LEFT JOIN ${getDatabaseTable(DatabaseTablesEnum.trainingExercise)} te ON t.id = te.training_id '
+      'LEFT JOIN ${getDatabaseTable(DatabaseTablesEnum.exercise)} e ON e.id = te.exercise_id '
+      'LEFT JOIN ${getDatabaseTable(DatabaseTablesEnum.exerciseName)} en ON e.exercise_name_id = en.id '
+      'ORDER BY t.id, te.position, te.rowid',
     );
 
-    List<Training> trainings = [];
-    for (var trainingMap in trainingMaps) {
-      final List<Map<String, dynamic>> exerciseMaps = await _database.rawQuery(
-        'SELECT e.*, en.name, te.planned_sets AS planned_sets FROM ${getDatabaseTable(DatabaseTablesEnum.exercise)} e '
-        'LEFT JOIN ${getDatabaseTable(DatabaseTablesEnum.exerciseName)} en ON e.exercise_name_id = en.id '
-        'LEFT JOIN ${getDatabaseTable(DatabaseTablesEnum.trainingExercise)} te ON e.id = te.exercise_id '
-        'WHERE te.training_id = ? ORDER BY te.position, te.rowid',
-        [trainingMap['id']],
-      );
-
-      List<Exercise> exercises = exerciseMaps
-          .map((e) => Exercise.fromJson(e))
-          .toList();
-
-      trainings.add(
-        Training(
-          id: trainingMap['id'],
-          title: trainingMap['title'],
-          description: trainingMap['description'],
-          exercises: exercises,
+    final trainings = <int, Training>{};
+    for (final row in rows) {
+      final training = trainings.putIfAbsent(
+        row['training_id'] as int,
+        () => Training(
+          id: row['training_id'] as int,
+          title: row['training_title'] as String,
+          description: row['training_description'] as String?,
+          exercises: [],
         ),
       );
+      // Null id: the training has no exercises.
+      if (row['id'] != null) training.exercises.add(Exercise.fromJson(row));
     }
 
-    return trainings;
+    return trainings.values.toList();
   }
 
   Future<bool> deleteTraining(int id) async {
@@ -129,6 +125,12 @@ class TrainingRepository {
 
       // 3. Update Training-Exercise Associations
       // Simplest approach: Delete all existing associations for this training and re-insert
+      final previous = await txn.query(
+        getDatabaseTable(DatabaseTablesEnum.trainingExercise),
+        columns: ['exercise_id'],
+        where: 'training_id = ?',
+        whereArgs: [training.id],
+      );
       await txn.delete(
         getDatabaseTable(DatabaseTablesEnum.trainingExercise),
         where: 'training_id = ?',
@@ -146,6 +148,18 @@ class TrainingRepository {
             'planned_sets': exercise.plannedSets,
           },
           conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+
+      // 4. Drop rows this edit unlinked; logged sets still need theirs.
+      for (final row in previous) {
+        await txn.delete(
+          getDatabaseTable(DatabaseTablesEnum.exercise),
+          where:
+              'id = ? '
+              'AND NOT EXISTS (SELECT 1 FROM ${getDatabaseTable(DatabaseTablesEnum.trainingExercise)} WHERE exercise_id = ?) '
+              'AND NOT EXISTS (SELECT 1 FROM ${getDatabaseTable(DatabaseTablesEnum.set)} WHERE exercise_id = ?)',
+          whereArgs: List.filled(3, row['exercise_id']),
         );
       }
     });

@@ -137,6 +137,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get deletedBackupFailed => 'Training deleted, but the backup failed.';
+
+  @override
+  String get exerciseSavedBackupFailed =>
+      'Exercise saved, but the backup failed.';
+
+  @override
   String get homeTooltip => 'Home';
 
   @override

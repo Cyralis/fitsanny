@@ -152,6 +152,94 @@ void main() {
     },
   );
 
+  test('editing a training removes only unreferenced exercise rows', () async {
+    final nameId = await database.insert('exercise_name', {'name': 'Row'});
+    final repository = TrainingRepository(database);
+    final exercise = Exercise(exerciseNameId: nameId, reps: 8, kgs: 40);
+    final training = await repository.insertTraining(
+      Training(title: 'A', exercises: [exercise, exercise]),
+    );
+    final other = await repository.insertTraining(
+      Training(title: 'B', exercises: [exercise]),
+    );
+    final kept = training.exercises.first;
+
+    await repository.updateTraining(training.copyWith(exercises: [kept]));
+
+    expect((await database.query('exercise')).map((row) => row['id']), [
+      kept.id,
+      other.exercises.single.id,
+    ]);
+  });
+
+  test('deleting a training removes only its own exercise links', () async {
+    final nameId = await database.insert('exercise_name', {'name': 'Row'});
+    final repository = TrainingRepository(database);
+    final exercise = Exercise(exerciseNameId: nameId, reps: 8, kgs: 40);
+    final training = await repository.insertTraining(
+      Training(title: 'A', exercises: [exercise, exercise]),
+    );
+    final other = await repository.insertTraining(
+      Training(title: 'B', exercises: [exercise]),
+    );
+
+    await repository.deleteTraining(training.id!);
+
+    expect(
+      (await database.query(
+        'training_exercises',
+      )).map((row) => row['training_id']),
+      [other.id],
+    );
+  });
+
+  test(
+    'listing trainings keeps order, empty routines and planned sets',
+    () async {
+      final firstNameId = await database.insert('exercise_name', {
+        'name': 'First Lift',
+      });
+      final secondNameId = await database.insert('exercise_name', {
+        'name': 'Second Lift',
+      });
+      final repository = TrainingRepository(database);
+      await repository.insertTraining(
+        Training(
+          title: 'Full',
+          description: 'Both lifts',
+          exercises: [
+            Exercise(
+              exerciseNameId: secondNameId,
+              reps: 10,
+              kgs: 20,
+              plannedSets: 2,
+            ),
+            Exercise(
+              exerciseNameId: firstNameId,
+              reps: 8,
+              kgs: 40,
+              plannedSets: 4,
+            ),
+          ],
+        ),
+      );
+      await repository.insertTraining(
+        const Training(title: 'Empty', exercises: []),
+      );
+
+      final trainings = await repository.getTrainings();
+
+      expect(trainings.map((training) => training.title), ['Full', 'Empty']);
+      expect(trainings.first.description, 'Both lifts');
+      expect(trainings.first.exercises.map((e) => e.exerciseName), [
+        'Second Lift',
+        'First Lift',
+      ]);
+      expect(trainings.first.exercises.map((e) => e.plannedSets), [2, 4]);
+      expect(trainings.last.exercises, isEmpty);
+    },
+  );
+
   test(
     'goals reference exercise-name IDs when their exercise IDs differ',
     () async {

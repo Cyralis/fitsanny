@@ -73,7 +73,12 @@ class DatabaseCubit extends Cubit<DatabaseState> {
     }
 
     // Manual migration check - ensures schema is up to date even for restored backups
-    await _ensureSchemaUpToDate();
+    try {
+      await _ensureSchemaUpToDate();
+    } catch (e) {
+      emit(ErrorDatabaseState('Database schema update failed: $e'));
+      return;
+    }
 
     await database?.execute('PRAGMA foreign_keys = ON');
 
@@ -88,33 +93,41 @@ class DatabaseCubit extends Cubit<DatabaseState> {
   /// Manually check and update schema if needed
   /// This is necessary because restored backups might not trigger onUpgrade
   Future<void> _ensureSchemaUpToDate() async {
-    try {
-      // Check if description column exists in training table
-      final result = await database!.rawQuery('PRAGMA table_info(training)');
-      final hasDescription = result.any(
-        (column) => column['name'] == 'description',
-      );
+    // The only table added by a migration; checked before its columns.
+    final tables = await database!.rawQuery(
+      "SELECT name FROM sqlite_master WHERE type='table' AND name='goal'",
+    );
 
-      if (!hasDescription) {
-        debugPrint('⚠️ Missing description column, adding it now...');
+    if (tables.isEmpty) {
+      debugPrint('⚠️ Missing goal table, creating it now...');
+      await database!.execute(createGoalTableQuery);
+    }
+
+    // Every column added by a migration.
+    const addedColumns = [
+      (DatabaseTablesEnum.training, 'description', 'TEXT'),
+      (DatabaseTablesEnum.goal, 'target_type', "TEXT DEFAULT 'weight'"),
+      (
+        DatabaseTablesEnum.trainingExercise,
+        'position',
+        'INTEGER NOT NULL DEFAULT 0',
+      ),
+      (
+        DatabaseTablesEnum.trainingExercise,
+        'planned_sets',
+        'INTEGER NOT NULL DEFAULT 3',
+      ),
+    ];
+
+    for (final (tableName, column, definition) in addedColumns) {
+      final table = getDatabaseTable(tableName);
+      final columns = await database!.rawQuery('PRAGMA table_info($table)');
+      if (!columns.any((info) => info['name'] == column)) {
+        debugPrint('⚠️ Missing $table.$column column, adding it now...');
         await database!.execute(
-          'ALTER TABLE ${getDatabaseTable(DatabaseTablesEnum.training)} ADD COLUMN description TEXT',
+          'ALTER TABLE $table ADD COLUMN $column $definition',
         );
-        debugPrint('✅ Description column added successfully');
       }
-
-      // Check if goal table exists
-      final tables = await database!.rawQuery(
-        "SELECT name FROM sqlite_master WHERE type='table' AND name='goal'",
-      );
-
-      if (tables.isEmpty) {
-        debugPrint('⚠️ Missing goal table, creating it now...');
-        await database!.execute(createGoalTableQuery);
-        debugPrint('✅ Goal table created successfully');
-      }
-    } catch (e) {
-      debugPrint('Error ensuring schema is up to date: $e');
     }
   }
 
