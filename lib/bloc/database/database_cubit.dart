@@ -168,21 +168,7 @@ class DatabaseCubit extends Cubit<DatabaseState> {
   /// Manually check and update schema if needed
   /// This is necessary because restored backups might not trigger onUpgrade
   Future<void> _ensureSchemaUpToDate() async {
-    // Check if description column exists in training table
-    final result = await database!.rawQuery('PRAGMA table_info(training)');
-    final hasDescription = result.any(
-      (column) => column['name'] == 'description',
-    );
-
-    if (!hasDescription) {
-      debugPrint('⚠️ Missing description column, adding it now...');
-      await database!.execute(
-        'ALTER TABLE ${getDatabaseTable(DatabaseTablesEnum.training)} ADD COLUMN description TEXT',
-      );
-      debugPrint('✅ Description column added successfully');
-    }
-
-    // Check if goal table exists
+    // The only table added by a migration; checked before its columns.
     final tables = await database!.rawQuery(
       "SELECT name FROM sqlite_master WHERE type='table' AND name='goal'",
     );
@@ -190,7 +176,33 @@ class DatabaseCubit extends Cubit<DatabaseState> {
     if (tables.isEmpty) {
       debugPrint('⚠️ Missing goal table, creating it now...');
       await database!.execute(createGoalTableQuery);
-      debugPrint('✅ Goal table created successfully');
+    }
+
+    // Every column added by a migration.
+    const addedColumns = [
+      (DatabaseTablesEnum.training, 'description', 'TEXT'),
+      (DatabaseTablesEnum.goal, 'target_type', "TEXT DEFAULT 'weight'"),
+      (
+        DatabaseTablesEnum.trainingExercise,
+        'position',
+        'INTEGER NOT NULL DEFAULT 0',
+      ),
+      (
+        DatabaseTablesEnum.trainingExercise,
+        'planned_sets',
+        'INTEGER NOT NULL DEFAULT 3',
+      ),
+    ];
+
+    for (final (tableName, column, definition) in addedColumns) {
+      final table = getDatabaseTable(tableName);
+      final columns = await database!.rawQuery('PRAGMA table_info($table)');
+      if (!columns.any((info) => info['name'] == column)) {
+        debugPrint('⚠️ Missing $table.$column column, adding it now...');
+        await database!.execute(
+          'ALTER TABLE $table ADD COLUMN $column $definition',
+        );
+      }
     }
   }
 
