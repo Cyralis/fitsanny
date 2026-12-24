@@ -1,6 +1,5 @@
 # Test, build a signed APK and distribute it through Firebase App Distribution.
-#   push to main      Firebase testers only (no tag, no GitHub release)
-#   workflow_dispatch versioned release of any ref, see docs/RELEASING.md
+#   workflow_dispatch manual versioned release of any ref, see docs/RELEASING.md
 #
 # Required repository secrets (Settings > Secrets and variables > Actions):
 #   ANDROID_KEYSTORE_BASE64      base64 of the upload keystore (.jks)
@@ -15,8 +14,6 @@
 name: Release
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
     inputs:
       version:
@@ -56,7 +53,6 @@ jobs:
       sha: ${{ steps.commit.outputs.sha }}
     steps:
       - name: Validate version
-        if: github.event_name == 'workflow_dispatch'
         env:
           VERSION: ${{ inputs.version }}
         run: |
@@ -74,7 +70,6 @@ jobs:
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Check the tag is free
-        if: github.event_name == 'workflow_dispatch'
         env:
           TAG: v${{ inputs.version }}
         run: |
@@ -185,10 +180,10 @@ jobs:
           serviceCredentialsFileContent: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
           groups: ${{ secrets.FIREBASE_TESTER_GROUPS }}
           file: ${{ steps.apk.outputs.file }}
-          releaseNotes: "${{ inputs.track || 'Automated' }} build ${{ steps.apk.outputs.label }} from ${{ needs.test.outputs.sha }}"
+          releaseNotes: "${{ inputs.track }} build ${{ steps.apk.outputs.label }} from ${{ needs.test.outputs.sha }}"
 
       - name: Create tag and GitHub release
-        if: github.event_name == 'workflow_dispatch' && inputs.create_release
+        if: inputs.create_release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: v${{ inputs.version }}

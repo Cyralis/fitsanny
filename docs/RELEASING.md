@@ -1,13 +1,12 @@
 # Releasing
 
-Every push to `main` builds a signed APK and sends it to the Firebase testers. It creates no tag and no GitHub release.
+Releases are manual only. Merging to `main` does not build or send anything.
 
 ## Manual release
 
 1. On GitHub, open Actions, select **Release**, then **Run workflow** (leave "Use workflow from" on `main`).
 2. Enter `version`, and optionally `ref` (default `main`), `track` (default `beta`) and `create_release` (default on).
 3. The run tests the ref, builds `fitsanny-v<version>.apk`, sends it to the Firebase testers and, if `create_release` is on, creates the tag `v<version>` and a GitHub release with generated notes.
-4. Update `version:` in `pubspec.yaml` on `main`, so later push builds carry the new version.
 
 With the GitHub CLI: `gh workflow run release.yml -f version=0.3.0 -f track=stable`
 
