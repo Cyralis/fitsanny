@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:fitsanny/bloc/database/database_cubit.dart';
 import 'package:fitsanny/bloc/settings/settings_cubit.dart';
 import 'package:fitsanny/bloc/settings/settings_state.dart';
@@ -77,9 +75,10 @@ class ProfilePage extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     try {
       final databasePath = await context.read<DatabaseCubit>().databasePath;
-      final saved = await FileService().saveFile(
+      final fileService = FileService();
+      final saved = await fileService.saveFile(
         'fitsanny_export_${DateTime.now().millisecondsSinceEpoch}.db',
-        await File(databasePath).readAsBytes(),
+        await fileService.readDatabase(databasePath),
       );
       if (saved) {
         messenger.showSnackBar(SnackBar(content: Text(l10n.exportSaved)));
