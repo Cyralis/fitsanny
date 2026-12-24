@@ -152,6 +152,26 @@ void main() {
     },
   );
 
+  test('editing a training removes only unreferenced exercise rows', () async {
+    final nameId = await database.insert('exercise_name', {'name': 'Row'});
+    final repository = TrainingRepository(database);
+    final exercise = Exercise(exerciseNameId: nameId, reps: 8, kgs: 40);
+    final training = await repository.insertTraining(
+      Training(title: 'A', exercises: [exercise, exercise]),
+    );
+    final other = await repository.insertTraining(
+      Training(title: 'B', exercises: [exercise]),
+    );
+    final kept = training.exercises.first;
+
+    await repository.updateTraining(training.copyWith(exercises: [kept]));
+
+    expect((await database.query('exercise')).map((row) => row['id']), [
+      kept.id,
+      other.exercises.single.id,
+    ]);
+  });
+
   test(
     'goals reference exercise-name IDs when their exercise IDs differ',
     () async {

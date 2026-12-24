@@ -129,6 +129,12 @@ class TrainingRepository {
 
       // 3. Update Training-Exercise Associations
       // Simplest approach: Delete all existing associations for this training and re-insert
+      final previous = await txn.query(
+        getDatabaseTable(DatabaseTablesEnum.trainingExercise),
+        columns: ['exercise_id'],
+        where: 'training_id = ?',
+        whereArgs: [training.id],
+      );
       await txn.delete(
         getDatabaseTable(DatabaseTablesEnum.trainingExercise),
         where: 'training_id = ?',
@@ -146,6 +152,18 @@ class TrainingRepository {
             'planned_sets': exercise.plannedSets,
           },
           conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+
+      // 4. Drop rows this edit unlinked; logged sets still need theirs.
+      for (final row in previous) {
+        await txn.delete(
+          getDatabaseTable(DatabaseTablesEnum.exercise),
+          where:
+              'id = ? '
+              'AND NOT EXISTS (SELECT 1 FROM ${getDatabaseTable(DatabaseTablesEnum.trainingExercise)} WHERE exercise_id = ?) '
+              'AND NOT EXISTS (SELECT 1 FROM ${getDatabaseTable(DatabaseTablesEnum.set)} WHERE exercise_id = ?)',
+          whereArgs: List.filled(3, row['exercise_id']),
         );
       }
     });
