@@ -108,5 +108,57 @@
   "pleaseChooseTraining": "Please choose a training first",
   "goalTypeLabel": "Goal Type",
   "goalTypeReps": "Reps",
-  "goalTypeWeight": "Weight"
+  "goalTypeWeight": "Weight",
+  "setsLabel": "Sets",
+  "reorderExerciseTooltip": "Reorder exercise",
+  "calendarTooltip": "Calendar",
+  "calendarTitle": "Performance calendar",
+  "previousMonthTooltip": "Previous month",
+  "nextMonthTooltip": "Next month",
+  "monthlyWorkouts": "Workouts this month: {count}",
+  "@monthlyWorkouts": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "volumeChartTitle": "Daily training volume (kg)",
+  "totalVolume": "Total volume: {volume} kg",
+  "@totalVolume": {
+    "placeholders": {
+      "volume": { "type": "double", "format": "decimalPattern" }
+    }
+  },
+  "dailyVolume": "Selected day volume: {volume} kg",
+  "@dailyVolume": {
+    "placeholders": {
+      "volume": { "type": "double", "format": "decimalPattern" }
+    }
+  },
+  "dailyDetails": "Daily details",
+  "exerciseProgressDetails": "Exercise progress details",
+  "selectExercise": "Choose an exercise",
+  "startingWeight": "Starting weight: {weight} kg",
+  "@startingWeight": {
+    "placeholders": {
+      "weight": { "type": "double", "format": "decimalPattern" }
+    }
+  },
+  "latestWeight": "Latest weight: {weight} kg",
+  "@latestWeight": {
+    "placeholders": {
+      "weight": { "type": "double", "format": "decimalPattern" }
+    }
+  },
+  "weightChange": "Change: {change} kg ({percent}%)",
+  "@weightChange": {
+    "placeholders": {
+      "change": { "type": "double", "format": "decimalPattern" },
+      "percent": { "type": "double", "format": "decimalPattern" }
+    }
+  },
+  "noExerciseHistory": "No saved performance for this exercise.",
+  "noExerciseSessionsThisMonth": "No sessions for this exercise this month.",
+  "noWorkoutsThisMonth": "No workouts this month.",
+  "noWorkoutsOnDay": "No workouts on this day.",
+  "unknownTraining": "Workout"
 }

@@ -47,5 +47,57 @@
   "pleaseChooseTraining": "Bitte wähle zuerst ein Training",
   "goalTypeLabel": "Zieltyp",
   "goalTypeReps": "Wiederholungen",
-  "goalTypeWeight": "Gewicht"
+  "goalTypeWeight": "Gewicht",
+  "setsLabel": "Sätze",
+  "reorderExerciseTooltip": "Übung neu anordnen",
+  "calendarTooltip": "Kalender",
+  "calendarTitle": "Leistungskalender",
+  "previousMonthTooltip": "Vorheriger Monat",
+  "nextMonthTooltip": "Nächster Monat",
+  "monthlyWorkouts": "Trainingseinheiten in diesem Monat: {count}",
+  "@monthlyWorkouts": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "volumeChartTitle": "Tägliches Trainingsvolumen (kg)",
+  "totalVolume": "Gesamtvolumen: {volume} kg",
+  "@totalVolume": {
+    "placeholders": {
+      "volume": { "type": "double", "format": "decimalPattern" }
+    }
+  },
+  "dailyVolume": "Volumen am ausgewählten Tag: {volume} kg",
+  "@dailyVolume": {
+    "placeholders": {
+      "volume": { "type": "double", "format": "decimalPattern" }
+    }
+  },
+  "dailyDetails": "Tagesdetails",
+  "exerciseProgressDetails": "Übungsfortschritt im Detail",
+  "selectExercise": "Übung auswählen",
+  "startingWeight": "Startgewicht: {weight} kg",
+  "@startingWeight": {
+    "placeholders": {
+      "weight": { "type": "double", "format": "decimalPattern" }
+    }
+  },
+  "latestWeight": "Letztes Gewicht: {weight} kg",
+  "@latestWeight": {
+    "placeholders": {
+      "weight": { "type": "double", "format": "decimalPattern" }
+    }
+  },
+  "weightChange": "Veränderung: {change} kg ({percent}%)",
+  "@weightChange": {
+    "placeholders": {
+      "change": { "type": "double", "format": "decimalPattern" },
+      "percent": { "type": "double", "format": "decimalPattern" }
+    }
+  },
+  "noExerciseHistory": "Keine gespeicherten Leistungen für diese Übung.",
+  "noExerciseSessionsThisMonth": "Keine Einheiten für diese Übung in diesem Monat.",
+  "noWorkoutsThisMonth": "Keine Trainingseinheiten in diesem Monat.",
+  "noWorkoutsOnDay": "Keine Trainingseinheiten an diesem Tag.",
+  "unknownTraining": "Trainingseinheit"
 }

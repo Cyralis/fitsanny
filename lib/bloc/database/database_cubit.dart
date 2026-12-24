@@ -10,7 +10,7 @@ import 'package:sqflite/sqflite.dart';
 part 'database_state.dart';
 
 class DatabaseCubit extends Cubit<DatabaseState> {
-  static const int _version = 4;
+  static const int _version = 6;
   static const String _dbName = 'fitsanny.db';
 
   DatabaseCubit() : super(InitialDatabaseState());
@@ -26,127 +26,129 @@ class DatabaseCubit extends Cubit<DatabaseState> {
     var exists = await databaseExists(databasePath);
 
     if (!exists) {
-      print(
-        '🟠 [DatabaseCubit] Database does not exist, checking for backup...',
-      );
-      // Make sure the directory exists
       try {
         await Directory(dirname(databasePath)).create(recursive: true);
-      } catch (e) {
-      }
+        final fileService = FileService();
+        final hasBackup = await fileService.hasBackup();
 
-      // Check if backup exists and try to restore
-      final fileService = FileService();
-
-      print(
-        '🟠 [DatabaseCubit] Checking for backup (skipping permission check)...',
-      );
-      // Skip permission check since PermissionAwareApp already verified permissions
-      final hasBackup = await fileService.hasBackup(skipPermissionCheck: true);
-
-      if (hasBackup) {
-        // Skip permission check since PermissionAwareApp already verified permissions
-        final restored = await fileService.restoreDatabase(
-          databasePath,
-          skipPermissionCheck: true,
-        );
-
-        if (!restored) {
-          // Restore failed, will create new database via onCreate
-        } else {
+        if (hasBackup && !await fileService.restoreDatabase(databasePath)) {
+          emit(
+            ErrorDatabaseState(
+              'The existing backup could not be restored. It was left unchanged; grant storage access and retry.',
+            ),
+          );
+          return;
         }
-      } else {
-        // No backup exists, will create new database via onCreate
+      } catch (e) {
+        emit(
+          ErrorDatabaseState(
+            'Could not safely check or restore the existing backup. Grant storage access and retry. $e',
+          ),
+        );
+        return;
       }
     }
 
     // Open database with version control - this will trigger onCreate or onUpgrade
-    database = await openDatabase(
-      databasePath,
-      version: _version,
-      onCreate: (db, version) async {
-        // Create all tables
-        await db.execute(createExerciseNameTableQuery);
-        await db.execute(createExerciseTableQuery);
-        await db.execute(createTrainingTableQuery);
-        await db.execute(createTrainingExercisesTableQuery);
-        await db.execute(createLoggerTableQuery);
-        await db.execute(createSetTableQuery);
-        await db.execute(createGoalTableQuery);
-      },
-      onUpgrade: (db, oldVersion, newVersion) async {
-        print(
-          '🔄 [DatabaseCubit] Upgrading database from version $oldVersion to $newVersion',
-        );
+    try {
+      database = await openDatabase(
+        databasePath,
+        version: _version,
+        onCreate: (db, version) async {
+          // Create all tables
+          await db.execute(createExerciseNameTableQuery);
+          await db.execute(createExerciseTableQuery);
+          await db.execute(createTrainingTableQuery);
+          await db.execute(createTrainingExercisesTableQuery);
+          await db.execute(createLoggerTableQuery);
+          await db.execute(createSetTableQuery);
+          await db.execute(createGoalTableQuery);
+        },
+        onUpgrade: (db, oldVersion, newVersion) async {
+          print(
+            '🔄 [DatabaseCubit] Upgrading database from version $oldVersion to $newVersion',
+          );
 
-        try {
-          // Version 2: Add description column to training table
-          if (oldVersion < 2) {
-            print(
-              '🟠 [DatabaseCubit] Upgrading to version 2: adding description column',
-            );
-            // Check if column exists before adding
-            final trainingColumns = await db.rawQuery(
-              'PRAGMA table_info(training)',
-            );
-            final hasDescription = trainingColumns.any(
-              (col) => col['name'] == 'description',
-            );
-
-            if (!hasDescription) {
-              await db.execute(
-                'ALTER TABLE ${getDatabaseTable(DatabaseTablesEnum.training)} ADD COLUMN description TEXT',
-              );
-            } else {
+          try {
+            // Version 2: Add description column to training table
+            if (oldVersion < 2) {
               print(
-                '🟠 [DatabaseCubit] Description column already exists, skipping',
+                '🟠 [DatabaseCubit] Upgrading to version 2: adding description column',
               );
-            }
-          }
-
-          // Version 3: Create goal table
-          if (oldVersion < 3) {
-            print(
-              '🟠 [DatabaseCubit] Upgrading to version 3: creating goal table',
-            );
-            // Check if table exists before creating
-            final tables = await db.rawQuery(
-              "SELECT name FROM sqlite_master WHERE type='table' AND name='goal'",
-            );
-
-            if (tables.isEmpty) {
-              await db.execute(createGoalTableQuery);
-            } else {
-            }
-          }
-
-          // Version 4: Add target_type column to goal table
-          if (oldVersion < 4) {
-            print(
-              '🟠 [DatabaseCubit] Upgrading to version 4: adding target_type column',
-            );
-            // Check if column exists before adding
-            final goalColumns = await db.rawQuery('PRAGMA table_info(goal)');
-            final hasTargetType = goalColumns.any(
-              (col) => col['name'] == 'target_type',
-            );
-
-            if (!hasTargetType) {
-              await db.execute(
-                "ALTER TABLE ${getDatabaseTable(DatabaseTablesEnum.goal)} ADD COLUMN target_type TEXT DEFAULT 'weight'",
+              // Check if column exists before adding
+              final trainingColumns = await db.rawQuery(
+                'PRAGMA table_info(training)',
               );
-            } else {
+              final hasDescription = trainingColumns.any(
+                (col) => col['name'] == 'description',
+              );
+
+              if (!hasDescription) {
+                await db.execute(
+                  'ALTER TABLE ${getDatabaseTable(DatabaseTablesEnum.training)} ADD COLUMN description TEXT',
+                );
+              } else {
+                print(
+                  '🟠 [DatabaseCubit] Description column already exists, skipping',
+                );
+              }
+            }
+
+            // Version 3: Create goal table
+            if (oldVersion < 3) {
               print(
-                '🟠 [DatabaseCubit] target_type column already exists, skipping',
+                '🟠 [DatabaseCubit] Upgrading to version 3: creating goal table',
               );
-            }
-          }
+              // Check if table exists before creating
+              final tables = await db.rawQuery(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name='goal'",
+              );
 
-        } catch (e) {
-          rethrow;
-        }
-      },
-    );
+              if (tables.isEmpty) {
+                await db.execute(createGoalTableQuery);
+              } else {}
+            }
+
+            // Version 4: Add target_type column to goal table
+            if (oldVersion < 4) {
+              print(
+                '🟠 [DatabaseCubit] Upgrading to version 4: adding target_type column',
+              );
+              // Check if column exists before adding
+              final goalColumns = await db.rawQuery('PRAGMA table_info(goal)');
+              final hasTargetType = goalColumns.any(
+                (col) => col['name'] == 'target_type',
+              );
+
+              if (!hasTargetType) {
+                await db.execute(
+                  "ALTER TABLE ${getDatabaseTable(DatabaseTablesEnum.goal)} ADD COLUMN target_type TEXT DEFAULT 'weight'",
+                );
+              } else {
+                print(
+                  '🟠 [DatabaseCubit] target_type column already exists, skipping',
+                );
+              }
+            }
+
+            // Version 5: goals use exercise-name IDs and log sets cascade on delete.
+            if (oldVersion < 5) {
+              await migrateDatabaseToVersion5(db);
+            }
+
+            // Version 6: persist order and planned set count per routine exercise.
+            if (oldVersion < 6) {
+              await migrateDatabaseToVersion6(db);
+            }
+          } catch (e) {
+            rethrow;
+          }
+        },
+      );
+    } catch (e) {
+      emit(ErrorDatabaseState('Database initialization failed: $e'));
+      return;
+    }
 
     // Manual migration check - ensures schema is up to date even for restored backups
     await _ensureSchemaUpToDate();
@@ -207,28 +209,121 @@ class DatabaseCubit extends Cubit<DatabaseState> {
     }
   }
 
-  Future<void> _insertDefaultExercises() async {
-    // Insert exercise names if they don't already exist
+  Future<void> _insertDefaultExercises() => insertDefaultExercises(database!);
+}
+
+Future<void> insertDefaultExercises(Database db) async {
+  await db.transaction((txn) async {
     for (final name in baseExercises) {
-      await database!.insert(
+      await txn.insert(
         getDatabaseTable(DatabaseTablesEnum.exerciseName),
         {'name': name},
-        conflictAlgorithm: ConflictAlgorithm.ignore, // avoids duplicates
-      );
-    }
-
-    // Optionally, insert base exercises (empty stats) to the exercise table
-    final existingNames = await database!.query(
-      getDatabaseTable(DatabaseTablesEnum.exerciseName),
-    );
-    for (final e in existingNames) {
-      await database!.insert(
-        getDatabaseTable(DatabaseTablesEnum.exercise),
-        {'exercise_name_id': e['id'], 'reps': 0, 'kgs': 0.0},
         conflictAlgorithm: ConflictAlgorithm.ignore,
       );
     }
 
+    final existingNames = await txn.query(
+      getDatabaseTable(DatabaseTablesEnum.exerciseName),
+    );
+    for (final exerciseName in existingNames) {
+      final id = exerciseName['id'];
+      await txn.rawInsert(
+        'INSERT INTO exercise (exercise_name_id, reps, kgs) '
+        'SELECT ?, 0, 0.0 WHERE NOT EXISTS '
+        '(SELECT 1 FROM exercise WHERE exercise_name_id = ?)',
+        [id, id],
+      );
+    }
+  });
+}
+
+Future<void> migrateDatabaseToVersion5(DatabaseExecutor db) async {
+  final unmappableGoals = await db.rawQuery('''
+    SELECT COUNT(*) AS count
+    FROM goal g
+    WHERE NOT EXISTS (SELECT 1 FROM exercise_name n WHERE n.id = g.exercise_id)
+      AND NOT EXISTS (
+        SELECT 1 FROM exercise e
+        JOIN exercise_name n ON n.id = e.exercise_name_id
+        WHERE e.id = g.exercise_id
+      )
+  ''');
+  if (Sqflite.firstIntValue(unmappableGoals) != 0) {
+    throw StateError('Cannot safely map one or more existing goals');
+  }
+
+  await db.execute('''
+    CREATE TABLE goal_v5(
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      exercise_id INTEGER,
+      reps INTEGER,
+      kgs REAL,
+      target_type TEXT,
+      FOREIGN KEY(exercise_id) REFERENCES exercise_name(id)
+    )
+  ''');
+  await db.execute('''
+    INSERT INTO goal_v5 (id, exercise_id, reps, kgs, target_type)
+    SELECT g.id,
+      CASE WHEN EXISTS (
+        SELECT 1 FROM exercise_name n WHERE n.id = g.exercise_id
+      ) THEN g.exercise_id ELSE e.exercise_name_id END,
+      g.reps, g.kgs, g.target_type
+    FROM goal g
+    LEFT JOIN exercise e ON e.id = g.exercise_id
+  ''');
+  await db.execute('DROP TABLE goal');
+  await db.execute('ALTER TABLE goal_v5 RENAME TO goal');
+
+  await db.execute('''
+    CREATE TABLE sets_v5(
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      exercise_id INTEGER,
+      log_id INTEGER,
+      reps INTEGER,
+      kgs REAL,
+      FOREIGN KEY(exercise_id) REFERENCES exercise(id),
+      FOREIGN KEY(log_id) REFERENCES log(id) ON DELETE CASCADE
+    )
+  ''');
+  await db.execute('''
+    INSERT INTO sets_v5 (id, exercise_id, log_id, reps, kgs)
+    SELECT id, exercise_id, log_id, reps, kgs FROM sets
+  ''');
+  await db.execute('DROP TABLE sets');
+  await db.execute('ALTER TABLE sets_v5 RENAME TO sets');
+}
+
+Future<void> migrateDatabaseToVersion6(DatabaseExecutor db) async {
+  final columns = await db.rawQuery('PRAGMA table_info(training_exercises)');
+  if (!columns.any((column) => column['name'] == 'position')) {
+    await db.execute(
+      'ALTER TABLE training_exercises ADD COLUMN position INTEGER NOT NULL DEFAULT 0',
+    );
+  }
+  if (!columns.any((column) => column['name'] == 'planned_sets')) {
+    await db.execute(
+      'ALTER TABLE training_exercises ADD COLUMN planned_sets INTEGER NOT NULL DEFAULT 3',
+    );
+  }
+
+  final associations = await db.rawQuery('''
+    SELECT rowid AS association_rowid, training_id
+    FROM training_exercises
+    ORDER BY training_id, rowid
+  ''');
+  final positionsByTraining = <int?, int>{};
+  final table = getDatabaseTable(DatabaseTablesEnum.trainingExercise);
+  for (final association in associations) {
+    final trainingId = association['training_id'] as int?;
+    final position = positionsByTraining[trainingId] ?? 0;
+    await db.update(
+      table,
+      {'position': position},
+      where: 'rowid = ?',
+      whereArgs: [association['association_rowid']],
+    );
+    positionsByTraining[trainingId] = position + 1;
   }
 }
 

@@ -1,5 +1,6 @@
 import 'package:fitsanny/pages/goals/goals_page.dart';
 import 'package:fitsanny/pages/home/home.dart';
+import 'package:fitsanny/pages/calendar/calendar_page.dart';
 import 'package:fitsanny/pages/logger/logger_details.dart';
 import 'package:fitsanny/pages/logger/logger_home.dart';
 import 'package:fitsanny/pages/logger/logger_shell_router.dart';
@@ -24,6 +25,10 @@ final _router = GoRouter(
       },
       routes: [
         GoRoute(path: '/home', builder: (context, state) => const HomePage()),
+        GoRoute(
+          path: '/calendar',
+          builder: (context, state) => const CalendarPage(),
+        ),
         GoRoute(
           path: '/training',
           builder: (context, state) => const TrainingHome(),

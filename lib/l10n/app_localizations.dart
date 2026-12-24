@@ -387,6 +387,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Weight'**
   String get goalTypeWeight;
+
+  /// No description provided for @setsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Sets'**
+  String get setsLabel;
+
+  /// No description provided for @reorderExerciseTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Reorder exercise'**
+  String get reorderExerciseTooltip;
+
+  /// No description provided for @calendarTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar'**
+  String get calendarTooltip;
+
+  /// No description provided for @calendarTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Performance calendar'**
+  String get calendarTitle;
+
+  /// No description provided for @previousMonthTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous month'**
+  String get previousMonthTooltip;
+
+  /// No description provided for @nextMonthTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Next month'**
+  String get nextMonthTooltip;
+
+  /// No description provided for @monthlyWorkouts.
+  ///
+  /// In en, this message translates to:
+  /// **'Workouts this month: {count}'**
+  String monthlyWorkouts(int count);
+
+  /// No description provided for @volumeChartTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily training volume (kg)'**
+  String get volumeChartTitle;
+
+  /// No description provided for @totalVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'Total volume: {volume} kg'**
+  String totalVolume(double volume);
+
+  /// No description provided for @dailyVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected day volume: {volume} kg'**
+  String dailyVolume(double volume);
+
+  /// No description provided for @dailyDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily details'**
+  String get dailyDetails;
+
+  /// No description provided for @exerciseProgressDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Exercise progress details'**
+  String get exerciseProgressDetails;
+
+  /// No description provided for @selectExercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an exercise'**
+  String get selectExercise;
+
+  /// No description provided for @startingWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting weight: {weight} kg'**
+  String startingWeight(double weight);
+
+  /// No description provided for @latestWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest weight: {weight} kg'**
+  String latestWeight(double weight);
+
+  /// No description provided for @weightChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change: {change} kg ({percent}%)'**
+  String weightChange(double change, double percent);
+
+  /// No description provided for @noExerciseHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'No saved performance for this exercise.'**
+  String get noExerciseHistory;
+
+  /// No description provided for @noExerciseSessionsThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'No sessions for this exercise this month.'**
+  String get noExerciseSessionsThisMonth;
+
+  /// No description provided for @noWorkoutsThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'No workouts this month.'**
+  String get noWorkoutsThisMonth;
+
+  /// No description provided for @noWorkoutsOnDay.
+  ///
+  /// In en, this message translates to:
+  /// **'No workouts on this day.'**
+  String get noWorkoutsOnDay;
+
+  /// No description provided for @unknownTraining.
+  ///
+  /// In en, this message translates to:
+  /// **'Workout'**
+  String get unknownTraining;
 }
 
 class _AppLocalizationsDelegate

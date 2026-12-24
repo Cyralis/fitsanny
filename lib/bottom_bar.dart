@@ -23,9 +23,14 @@ class AppBottomBar extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
                   IconButton(
-                    icon: Icon(Icons.home),
+                    icon: const Icon(Icons.home),
                     tooltip: AppLocalizations.of(context)!.homeTooltip,
                     onPressed: () => context.go('/home'),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.calendar_month),
+                    tooltip: AppLocalizations.of(context)!.calendarTooltip,
+                    onPressed: () => context.go('/calendar'),
                   ),
                   IconButton(
                     icon: Icon(Icons.fitness_center),

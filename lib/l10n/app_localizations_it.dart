@@ -177,4 +177,104 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get goalTypeWeight => 'Peso';
+
+  @override
+  String get setsLabel => 'Serie';
+
+  @override
+  String get reorderExerciseTooltip => 'Riordina esercizio';
+
+  @override
+  String get calendarTooltip => 'Calendario';
+
+  @override
+  String get calendarTitle => 'Calendario delle prestazioni';
+
+  @override
+  String get previousMonthTooltip => 'Mese precedente';
+
+  @override
+  String get nextMonthTooltip => 'Mese successivo';
+
+  @override
+  String monthlyWorkouts(int count) {
+    return 'Allenamenti questo mese: $count';
+  }
+
+  @override
+  String get volumeChartTitle => 'Volume giornaliero (kg)';
+
+  @override
+  String totalVolume(double volume) {
+    final intl.NumberFormat volumeNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String volumeString = volumeNumberFormat.format(volume);
+
+    return 'Volume totale: $volumeString kg';
+  }
+
+  @override
+  String dailyVolume(double volume) {
+    final intl.NumberFormat volumeNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String volumeString = volumeNumberFormat.format(volume);
+
+    return 'Volume del giorno selezionato: $volumeString kg';
+  }
+
+  @override
+  String get dailyDetails => 'Dettagli giornalieri';
+
+  @override
+  String get exerciseProgressDetails => 'Dettagli della progressione';
+
+  @override
+  String get selectExercise => 'Scegli un esercizio';
+
+  @override
+  String startingWeight(double weight) {
+    final intl.NumberFormat weightNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String weightString = weightNumberFormat.format(weight);
+
+    return 'Peso iniziale: $weightString kg';
+  }
+
+  @override
+  String latestWeight(double weight) {
+    final intl.NumberFormat weightNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String weightString = weightNumberFormat.format(weight);
+
+    return 'Ultimo peso: $weightString kg';
+  }
+
+  @override
+  String weightChange(double change, double percent) {
+    final intl.NumberFormat changeNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String changeString = changeNumberFormat.format(change);
+    final intl.NumberFormat percentNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String percentString = percentNumberFormat.format(percent);
+
+    return 'Variazione: $changeString kg ($percentString%)';
+  }
+
+  @override
+  String get noExerciseHistory =>
+      'Nessuna prestazione salvata per questo esercizio.';
+
+  @override
+  String get noExerciseSessionsThisMonth =>
+      'Nessuna sessione per questo esercizio questo mese.';
+
+  @override
+  String get noWorkoutsThisMonth => 'Nessun allenamento questo mese.';
+
+  @override
+  String get noWorkoutsOnDay => 'Nessun allenamento in questo giorno.';
+
+  @override
+  String get unknownTraining => 'Allenamento';
 }

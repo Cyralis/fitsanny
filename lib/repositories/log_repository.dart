@@ -1,7 +1,6 @@
-import 'dart:math';
-
-import 'package:fitsanny/model/set.dart';
 import 'package:fitsanny/model/log.dart';
+import 'package:fitsanny/model/performance.dart';
+import 'package:fitsanny/model/set.dart';
 import 'package:fitsanny/utils/database_constants.dart';
 import 'package:fitsanny/utils/logs_utils.dart';
 import 'package:sqflite/sqflite.dart';
@@ -43,14 +42,8 @@ class LogRepository {
     String? exerciseName,
     int? limit = 10,
   }) async {
-    final startStr = start
-        .toIso8601String()
-        .substring(0, 19)
-        .replaceFirst('T', ' ');
-    final endStr = end
-        .toIso8601String()
-        .substring(0, 19)
-        .replaceFirst('T', ' ');
+    final startStr = start.toIso8601String();
+    final endStr = end.toIso8601String();
 
     // Base query parts
     final logTable = getDatabaseTable(DatabaseTablesEnum.log);
@@ -79,8 +72,9 @@ class LogRepository {
 
     // Optional join + where parts
     String joinClause = '';
-    String whereClause = 'WHERE l.created_at BETWEEN ? AND ?';
-    final whereArgs = [startStr, endStr];
+    String whereClause =
+        'WHERE julianday(l.created_at) BETWEEN julianday(?) AND julianday(?)';
+    final List<Object?> whereArgs = [startStr, endStr];
 
     if (exerciseName != null && exerciseName.isNotEmpty) {
       joinClause =
@@ -92,9 +86,10 @@ class LogRepository {
       whereArgs.add(exerciseName);
     }
 
-    final orderBy = 'ORDER BY l.created_at DESC';
+    final orderBy = 'ORDER BY l.created_at DESC, l.id DESC';
 
-    final limitClause = 'LIMIT 10';
+    final limitClause = limit == null ? '' : 'LIMIT ?';
+    if (limit != null) whereArgs.add(limit);
 
     final sql =
         '''
@@ -109,6 +104,129 @@ class LogRepository {
     final rows = await _database.rawQuery(sql, whereArgs);
 
     return fromLogsWithSetMapToFlutterClasses(rows);
+  }
+
+  Future<List<Log>> getLogsForDay(DateTime day) async {
+    final start = DateTime(day.year, day.month, day.day);
+    final nextDay = start.add(const Duration(days: 1));
+    final rows = await _database.rawQuery(
+      '''
+      SELECT l.id AS log_id, l.training_id, l.created_at,
+        t.title AS training_name,
+        s.id AS set_id, s.exercise_id AS set_exercise_id,
+        s.reps AS set_reps, s.kgs AS set_kgs
+      FROM ${getDatabaseTable(DatabaseTablesEnum.log)} l
+      LEFT JOIN ${getDatabaseTable(DatabaseTablesEnum.training)} t ON t.id = l.training_id
+      LEFT JOIN ${getDatabaseTable(DatabaseTablesEnum.set)} s ON s.log_id = l.id
+      WHERE julianday(l.created_at) >= julianday(?)
+        AND julianday(l.created_at) < julianday(?)
+      ORDER BY l.created_at DESC, l.id DESC, s.id
+      ''',
+      [start.toIso8601String(), nextDay.toIso8601String()],
+    );
+
+    final logsById = <int, Log>{};
+    for (final row in rows) {
+      final logId = row['log_id'] as int;
+      final log = logsById.putIfAbsent(
+        logId,
+        () => Log(
+          id: logId,
+          trainingId: row['training_id'] as int,
+          trainingName: row['training_name'] as String?,
+          createdAt: row['created_at'] == null
+              ? null
+              : DateTime.tryParse(row['created_at'] as String),
+          sets: const [],
+        ),
+      );
+      if (row['set_id'] != null) {
+        logsById[logId] = log.copyWith(
+          sets: [
+            ...log.sets,
+            Set(
+              id: row['set_id'] as int,
+              exerciseId: row['set_exercise_id'] as int,
+              logId: logId,
+              reps: row['set_reps'] as int,
+              kgs: (row['set_kgs'] as num).toDouble(),
+            ),
+          ],
+        );
+      }
+    }
+    return logsById.values.toList();
+  }
+
+  Future<List<DailyWorkoutSummary>> getDailyWorkoutSummaries(
+    DateTime start,
+    DateTime end,
+  ) async {
+    final rows = await _database.rawQuery(
+      '''
+      SELECT date(l.created_at) AS workout_date,
+        COUNT(DISTINCT l.id) AS workout_count,
+        COALESCE(SUM(COALESCE(s.reps, 0) * COALESCE(s.kgs, 0.0)), 0.0) AS volume
+      FROM ${getDatabaseTable(DatabaseTablesEnum.log)} l
+      LEFT JOIN ${getDatabaseTable(DatabaseTablesEnum.set)} s ON s.log_id = l.id
+      WHERE l.created_at IS NOT NULL
+        AND julianday(l.created_at) BETWEEN julianday(?) AND julianday(?)
+      GROUP BY date(l.created_at)
+      ORDER BY date(l.created_at)
+      ''',
+      [start.toIso8601String(), end.toIso8601String()],
+    );
+
+    return rows
+        .map(
+          (row) => DailyWorkoutSummary(
+            date: DateTime.parse(row['workout_date'] as String),
+            workoutCount: row['workout_count'] as int,
+            volume: (row['volume'] as num).toDouble(),
+          ),
+        )
+        .toList();
+  }
+
+  Future<List<ExercisePerformancePoint>> getExercisePerformance(
+    int exerciseNameId, {
+    DateTime? start,
+    DateTime? end,
+  }) async {
+    final whereClause = StringBuffer(
+      'WHERE e.exercise_name_id = ? AND l.created_at IS NOT NULL',
+    );
+    final whereArgs = <Object?>[exerciseNameId];
+    if (start != null && end != null) {
+      whereClause.write(
+        ' AND julianday(l.created_at) BETWEEN julianday(?) AND julianday(?)',
+      );
+      whereArgs
+        ..add(start.toIso8601String())
+        ..add(end.toIso8601String());
+    }
+
+    final rows = await _database.rawQuery('''
+      SELECT date(l.created_at) AS workout_date,
+        COALESCE(MAX(s.kgs), 0.0) AS top_weight,
+        COALESCE(SUM(COALESCE(s.reps, 0) * COALESCE(s.kgs, 0.0)), 0.0) AS volume
+      FROM ${getDatabaseTable(DatabaseTablesEnum.log)} l
+      JOIN ${getDatabaseTable(DatabaseTablesEnum.set)} s ON s.log_id = l.id
+      JOIN ${getDatabaseTable(DatabaseTablesEnum.exercise)} e ON e.id = s.exercise_id
+      $whereClause
+      GROUP BY date(l.created_at)
+      ORDER BY date(l.created_at)
+    ''', whereArgs);
+
+    return rows
+        .map(
+          (row) => ExercisePerformancePoint(
+            date: DateTime.parse(row['workout_date'] as String),
+            topWeight: (row['top_weight'] as num).toDouble(),
+            volume: (row['volume'] as num).toDouble(),
+          ),
+        )
+        .toList();
   }
 
   Future<Log> insertLog(Log log) async {
@@ -149,6 +267,46 @@ class LogRepository {
     return newLogs;
   }
 
+  Future<int?> getLatestLoggedExerciseNameId() async {
+    final rows = await _database.rawQuery('''
+      SELECT e.exercise_name_id
+      FROM ${getDatabaseTable(DatabaseTablesEnum.log)} l
+      JOIN ${getDatabaseTable(DatabaseTablesEnum.set)} s ON s.log_id = l.id
+      JOIN ${getDatabaseTable(DatabaseTablesEnum.exercise)} e ON e.id = s.exercise_id
+      WHERE e.exercise_name_id IS NOT NULL
+      ORDER BY julianday(l.created_at) DESC, l.id DESC, s.id DESC
+      LIMIT 1
+    ''');
+    return rows.isEmpty ? null : rows.first['exercise_name_id'] as int?;
+  }
+
+  Future<List<Set>> getLatestSetsForExerciseName(int exerciseNameId) async {
+    final rows = await _database.rawQuery(
+      '''
+      SELECT s.id, s.exercise_id, s.log_id, s.reps, s.kgs
+      FROM ${getDatabaseTable(DatabaseTablesEnum.log)} l
+      JOIN ${getDatabaseTable(DatabaseTablesEnum.set)} s ON s.log_id = l.id
+      JOIN ${getDatabaseTable(DatabaseTablesEnum.exercise)} e ON e.id = s.exercise_id
+      WHERE e.exercise_name_id = ?
+        AND l.id = (
+          SELECT latest_log.id
+          FROM ${getDatabaseTable(DatabaseTablesEnum.log)} latest_log
+          JOIN ${getDatabaseTable(DatabaseTablesEnum.set)} latest_set
+            ON latest_set.log_id = latest_log.id
+          JOIN ${getDatabaseTable(DatabaseTablesEnum.exercise)} latest_exercise
+            ON latest_exercise.id = latest_set.exercise_id
+          WHERE latest_exercise.exercise_name_id = ?
+          ORDER BY julianday(latest_log.created_at) DESC, latest_log.id DESC
+          LIMIT 1
+        )
+      ORDER BY s.id
+      ''',
+      [exerciseNameId, exerciseNameId],
+    );
+
+    return rows.map(Set.fromMap).toList();
+  }
+
   Future<Set?> getLatestSetForExercise(int exerciseNameId) async {
     final rows = await _database.rawQuery(
       '''
@@ -167,7 +325,7 @@ class LogRepository {
     WHERE
       e.exercise_name_id = ?
     ORDER BY
-      l.created_at DESC
+      julianday(l.created_at) DESC, l.id DESC, s.id DESC
     LIMIT 1
     ''',
       [exerciseNameId],

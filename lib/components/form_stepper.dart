@@ -8,6 +8,8 @@ class FormStepper extends StatefulWidget {
   final num step;
   final num initialValue;
   final bool isInteger;
+  final num minValue;
+  final bool showStepperButtons;
 
   const FormStepper({
     required this.name,
@@ -15,6 +17,8 @@ class FormStepper extends StatefulWidget {
     this.step = 0.1,
     this.initialValue = 0,
     this.isInteger = false,
+    this.minValue = 0,
+    this.showStepperButtons = true,
     super.key,
   });
 
@@ -51,7 +55,10 @@ class _FormStepperState extends State<FormStepper> {
 
   void _decrement() {
     setState(() {
-      _currentValue = (_currentValue - widget.step).clamp(0, double.infinity);
+      _currentValue = (_currentValue - widget.step).clamp(
+        widget.minValue,
+        double.infinity,
+      );
       if (widget.isInteger) {
         _currentValue = _currentValue.toInt();
       }
@@ -59,11 +66,11 @@ class _FormStepperState extends State<FormStepper> {
     });
   }
 
-  void _onChanged(String value) {
+  void _onChanged(String value, FormFieldState<num> field) {
     final val = widget.isInteger ? int.tryParse(value) : double.tryParse(value);
-    if (val != null && val >= 0) {
-      _currentValue = val;
-    }
+    final validValue = val != null && val >= widget.minValue ? val : null;
+    field.didChange(validValue);
+    if (validValue != null) _currentValue = validValue;
   }
 
   @override
@@ -71,7 +78,8 @@ class _FormStepperState extends State<FormStepper> {
     return FormBuilderField<num>(
       name: widget.name,
       initialValue: _currentValue,
-      validator: (val) => val == null || val < 0 ? 'Invalid number' : null,
+      validator: (val) =>
+          val == null || val < widget.minValue ? 'Invalid number' : null,
       builder: (field) {
         return InputDecorator(
           decoration: InputDecoration(
@@ -81,36 +89,39 @@ class _FormStepperState extends State<FormStepper> {
           ),
           child: Row(
             children: [
-              _buildIconButton(Icons.remove, _decrement, field),
+              if (widget.showStepperButtons)
+                _buildIconButton(Icons.remove, _decrement, field),
               Expanded(
                 child: TextField(
                   controller: _controller,
                   textAlign: TextAlign.center,
                   inputFormatters: [
-                    FilteringTextInputFormatter.allow(
-                      RegExp(r'^\d*\.?\d{0,1}'),
-                    ),
+                    if (widget.isInteger)
+                      FilteringTextInputFormatter.digitsOnly
+                    else
+                      FilteringTextInputFormatter.allow(
+                        RegExp(r'^\d*\.?\d{0,1}'),
+                      ),
                   ],
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
+                  keyboardType: TextInputType.numberWithOptions(
+                    decimal: !widget.isInteger,
                     signed: false,
                   ),
                   decoration: const InputDecoration(
                     border: InputBorder.none,
                     isDense: true,
                   ),
-                  onChanged: (val) {
-                    _onChanged(val);
-                    field.didChange(_currentValue);
-                  },
+                  onChanged: (val) => _onChanged(val, field),
                   onEditingComplete: () {
-                    // Format the text after editing
-                    _controller.text = _currentValue.toStringAsFixed(1);
+                    if (field.value != null) {
+                      _controller.text = _formatValue(field.value!);
+                    }
                     FocusScope.of(context).unfocus();
                   },
                 ),
               ),
-              _buildIconButton(Icons.add, _increment, field),
+              if (widget.showStepperButtons)
+                _buildIconButton(Icons.add, _increment, field),
             ],
           ),
         );

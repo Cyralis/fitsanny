@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:fitsanny/bloc/database/database_cubit.dart';
 import 'package:fitsanny/bloc/exercise_name/exercise_name_cubit.dart';
 import 'package:fitsanny/bloc/goal/goal_cubit.dart';
 import 'package:fitsanny/bloc/goal/goal_state.dart';
@@ -6,6 +9,7 @@ import 'package:fitsanny/bloc/settings/settings_state.dart';
 import 'package:fitsanny/components/form_builder_exercise_search.dart';
 import 'package:fitsanny/components/form_stepper.dart';
 import 'package:fitsanny/model/goal.dart';
+import 'package:fitsanny/services/file_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_form_builder/flutter_form_builder.dart';
@@ -24,6 +28,28 @@ class _GoalsPageState extends State<GoalsPage> {
     super.initState();
     context.read<GoalCubit>().loadGoals();
     context.read<ExerciseNameCubit>().loadExerciseNames();
+  }
+
+  Future<void> _exportDatabase() async {
+    try {
+      final databaseCubit = context.read<DatabaseCubit>();
+      final databasePath = await databaseCubit.databasePath;
+      final saved = await FileService().saveFile(
+        'fitsanny_export_${DateTime.now().millisecondsSinceEpoch}.db',
+        await File(databasePath).readAsBytes(),
+      );
+      if (mounted && saved) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Database export saved.')));
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Export failed: $e')));
+      }
+    }
   }
 
   void _showGoalForm(BuildContext context, [Goal? goal]) {
@@ -172,6 +198,12 @@ class _GoalsPageState extends State<GoalsPage> {
                   ),
                 );
               },
+            ),
+            ListTile(
+              leading: const Icon(Icons.download),
+              title: const Text('Export data'),
+              subtitle: const Text('Save a copy of your database'),
+              onTap: _exportDatabase,
             ),
             Divider(),
             Padding(

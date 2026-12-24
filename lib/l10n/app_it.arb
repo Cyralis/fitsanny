@@ -47,5 +47,57 @@
   "pleaseChooseTraining": "Scegli prima un allenamento",
   "goalTypeLabel": "Tipo di obiettivo",
   "goalTypeReps": "Ripetizioni",
-  "goalTypeWeight": "Peso"
+  "goalTypeWeight": "Peso",
+  "setsLabel": "Serie",
+  "reorderExerciseTooltip": "Riordina esercizio",
+  "calendarTooltip": "Calendario",
+  "calendarTitle": "Calendario delle prestazioni",
+  "previousMonthTooltip": "Mese precedente",
+  "nextMonthTooltip": "Mese successivo",
+  "monthlyWorkouts": "Allenamenti questo mese: {count}",
+  "@monthlyWorkouts": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "volumeChartTitle": "Volume giornaliero (kg)",
+  "totalVolume": "Volume totale: {volume} kg",
+  "@totalVolume": {
+    "placeholders": {
+      "volume": { "type": "double", "format": "decimalPattern" }
+    }
+  },
+  "dailyVolume": "Volume del giorno selezionato: {volume} kg",
+  "@dailyVolume": {
+    "placeholders": {
+      "volume": { "type": "double", "format": "decimalPattern" }
+    }
+  },
+  "dailyDetails": "Dettagli giornalieri",
+  "exerciseProgressDetails": "Dettagli della progressione",
+  "selectExercise": "Scegli un esercizio",
+  "startingWeight": "Peso iniziale: {weight} kg",
+  "@startingWeight": {
+    "placeholders": {
+      "weight": { "type": "double", "format": "decimalPattern" }
+    }
+  },
+  "latestWeight": "Ultimo peso: {weight} kg",
+  "@latestWeight": {
+    "placeholders": {
+      "weight": { "type": "double", "format": "decimalPattern" }
+    }
+  },
+  "weightChange": "Variazione: {change} kg ({percent}%)",
+  "@weightChange": {
+    "placeholders": {
+      "change": { "type": "double", "format": "decimalPattern" },
+      "percent": { "type": "double", "format": "decimalPattern" }
+    }
+  },
+  "noExerciseHistory": "Nessuna prestazione salvata per questo esercizio.",
+  "noExerciseSessionsThisMonth": "Nessuna sessione per questo esercizio questo mese.",
+  "noWorkoutsThisMonth": "Nessun allenamento questo mese.",
+  "noWorkoutsOnDay": "Nessun allenamento in questo giorno.",
+  "unknownTraining": "Allenamento"
 }

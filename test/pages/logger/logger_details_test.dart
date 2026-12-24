@@ -26,9 +26,10 @@ class FakeLoggerCubit extends Cubit<LoggerState> implements LoggerCubit {
 }
 
 class FakeLogCubit extends Cubit<LogState> implements LogCubit {
-  final Log? latestLog;
+  final Map<int, List<Set>> latestSetsByExerciseName;
 
-  FakeLogCubit(LogState state, {this.latestLog}) : super(state);
+  FakeLogCubit(LogState state, {this.latestSetsByExerciseName = const {}})
+    : super(state);
 
   @override
   Future<void> addLogs(
@@ -56,13 +57,12 @@ class FakeLogCubit extends Cubit<LogState> implements LogCubit {
   }) async {}
 
   @override
-  Future<Log?> getLatestLog(int trainingId) async {
-    return latestLog;
-  }
+  Future<List<Set>> getLatestSetsForExerciseName(int exerciseNameId) async =>
+      latestSetsByExerciseName[exerciseNameId] ?? [];
 }
 
 void main() {
-  testWidgets('LoggerDetails merges last log values with training exercises', (
+  testWidgets('LoggerDetails uses latest exercise sets and planned counts', (
     WidgetTester tester,
   ) async {
     // Setup Data
@@ -72,6 +72,7 @@ void main() {
       exerciseName: 'Squat',
       reps: 5,
       kgs: 20.0,
+      plannedSets: 2,
     );
     final exercise2 = Exercise(
       id: 2,
@@ -79,6 +80,7 @@ void main() {
       exerciseName: 'Lunge',
       reps: 10,
       kgs: 10.0,
+      plannedSets: 1,
     );
 
     final training = Training(
@@ -87,19 +89,20 @@ void main() {
       exercises: [exercise1, exercise2],
     );
 
-    // Last log only has exercise 1 with custom values
-    final lastLogSet = Set(exerciseId: 1, reps: 8, kgs: 100.0);
-    final lastLog = Log(
-      id: 1,
-      trainingId: 1,
-      sets: [lastLogSet],
-      createdAt: DateTime.now().subtract(const Duration(days: 1)),
-    );
+    // Reuse the most recent logged sets for the same exercise names.
+    final latestSets = {
+      1: [
+        Set(exerciseId: 1, reps: 8, kgs: 100.0),
+        Set(exerciseId: 1, reps: 6, kgs: 90.0),
+      ],
+    };
 
     // Setup Cubits
     final loggerCubit = FakeLoggerCubit(ChosenTraining(training: training));
-    // Pass latestLog to FakeLogCubit so getLatestLog returns it
-    final logCubit = FakeLogCubit(LogInitial(), latestLog: lastLog);
+    final logCubit = FakeLogCubit(
+      LogInitial(),
+      latestSetsByExerciseName: latestSets,
+    );
 
     await tester.pumpWidget(
       MultiBlocProvider(
@@ -130,8 +133,28 @@ void main() {
     expect(find.text('Squat'), findsOneWidget);
     expect(find.text('Lunge'), findsOneWidget);
 
-    // Verify we have 2 cards
+    // Planned set counts are respected and prior values are reused by set order.
     expect(find.byType(Card), findsNWidgets(2));
+    expect(find.text('Set #1'), findsNWidgets(2));
+    expect(find.text('Set #2'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget is TextField && widget.controller?.text == '100.0',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget is TextField && widget.controller?.text == '90.0',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget is TextField && widget.controller?.text == '10.0',
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('LoggerDetails shows loading when training is mismatched', (
@@ -150,7 +173,7 @@ void main() {
     );
 
     // LogCubit returns null for latest log (new log scenario)
-    final logCubit = FakeLogCubit(LogInitial(), latestLog: null);
+    final logCubit = FakeLogCubit(LogInitial());
 
     await tester.pumpWidget(
       MultiBlocProvider(

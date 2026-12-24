@@ -46,38 +46,48 @@ class _LoggerDetailsState extends State<LoggerDetails> {
       isLoading = true;
     });
 
-    final lastLog = await context.read<LogCubit>().getLatestLog(training.id!);
-    final lastLogSets = lastLog?.sets ?? <Set>[];
-    final trainingExercises = training.exercises;
-
-    final newSets = trainingExercises.map((exercise) {
-      // Try to find a matching set in the last log
-      final matchingSet = lastLogSets.firstWhereOrNull(
-        (s) => s.exerciseId == exercise.id,
+    final logCubit = context.read<LogCubit>();
+    final newSets = <Set>[];
+    for (final exercise in training.exercises) {
+      final previousSets = await logCubit.getLatestSetsForExerciseName(
+        exercise.exerciseNameId,
       );
-
-      if (matchingSet != null) {
-        // Use values from the last log
-        return Set(
-          exerciseId: exercise.id!,
-          reps: matchingSet.reps,
-          kgs: matchingSet.kgs,
-        );
-      } else {
-        // Use default values from the training
-        return Set(
-          exerciseId: exercise.id!,
-          reps: exercise.reps,
-          kgs: exercise.kgs,
+      for (var index = 0; index < exercise.plannedSets; index++) {
+        final previousSet = previousSets.isEmpty
+            ? null
+            : previousSets[index < previousSets.length
+                  ? index
+                  : previousSets.length - 1];
+        newSets.add(
+          Set(
+            exerciseId: exercise.id!,
+            reps: previousSet?.reps ?? exercise.reps,
+            kgs: previousSet?.kgs ?? exercise.kgs,
+          ),
         );
       }
-    }).toList();
+    }
 
     if (mounted) {
       setState(() {
         log = Log(trainingId: training.id!, sets: newSets);
         isLoading = false;
       });
+    }
+  }
+
+  void _handleSaveComplete(bool success, {dynamic data}) {
+    if (success) {
+      Navigator.pop(context);
+    } else if (data is Map && data['saved'] == true) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Log saved locally, but backup failed: ${data['error']}',
+          ),
+        ),
+      );
+      Navigator.pop(context);
     }
   }
 
@@ -172,12 +182,28 @@ class _LoggerDetailsState extends State<LoggerDetails> {
                                       SizedBox(width: 8),
                                       ElevatedButton(
                                         onPressed: () {
+                                          final existingSets = (log?.sets ?? [])
+                                              .where(
+                                                (set) =>
+                                                    set.exerciseId ==
+                                                    exerciseId,
+                                              )
+                                              .toList();
+                                          final lastSet = existingSets.isEmpty
+                                              ? null
+                                              : existingSets.last;
                                           setState(() {
                                             log = log?.copyWith(
                                               sets: [
                                                 ...(log?.sets ?? []),
-                                                Set.empty(
+                                                Set(
                                                   exerciseId: exerciseId,
+                                                  reps:
+                                                      lastSet?.reps ??
+                                                      exercise.reps,
+                                                  kgs:
+                                                      lastSet?.kgs ??
+                                                      exercise.kgs,
                                                 ),
                                               ],
                                             );
@@ -259,21 +285,12 @@ class _LoggerDetailsState extends State<LoggerDetails> {
                           if (widget.logToEdit != null) {
                             context.read<LogCubit>().updateLog(
                               updatedLog,
-                              onComplete: (success, {data}) {
-                                if (success) {
-                                  Navigator.pop(context);
-                                }
-                              },
+                              onComplete: _handleSaveComplete,
                             );
                           } else {
-                            context.read<LogCubit>().addLogs(
-                              [updatedLog],
-                              onComplete: (success, {data}) {
-                                if (success) {
-                                  Navigator.pop(context);
-                                }
-                              },
-                            );
+                            context.read<LogCubit>().addLogs([
+                              updatedLog,
+                            ], onComplete: _handleSaveComplete);
                           }
                         }
                       },

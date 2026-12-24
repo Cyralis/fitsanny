@@ -38,6 +38,7 @@ class LoggerSetRow extends StatelessWidget {
             step: 1,
             initialValue: reps,
             isInteger: true,
+            showStepperButtons: false,
           ),
         ),
       ],

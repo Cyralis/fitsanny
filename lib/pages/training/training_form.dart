@@ -18,6 +18,17 @@ class TrainingForm extends StatefulWidget {
 
 class _TrainingFormState extends State<TrainingForm> {
   final GlobalKey<FormBuilderState> _formKey = GlobalKey<FormBuilderState>();
+  final List<int> _exerciseFieldIds = [];
+  int _nextExerciseFieldId = 0;
+
+  void _syncExerciseFieldIds(int count) {
+    while (_exerciseFieldIds.length < count) {
+      _exerciseFieldIds.add(_nextExerciseFieldId++);
+    }
+    if (_exerciseFieldIds.length > count) {
+      _exerciseFieldIds.removeRange(count, _exerciseFieldIds.length);
+    }
+  }
 
   @override
   void initState() {
@@ -47,6 +58,7 @@ class _TrainingFormState extends State<TrainingForm> {
             if (state is! NewTraining) {
               return Center(child: Text(AppLocalizations.of(context)!.loading));
             }
+            _syncExerciseFieldIds(state.newTraining.exercises.length);
 
             return Padding(
               padding: const EdgeInsets.all(16.0),
@@ -84,17 +96,62 @@ class _TrainingFormState extends State<TrainingForm> {
                     ),
                     SizedBox(height: 16),
                     Expanded(
-                      child: ListView.builder(
+                      child: ReorderableListView.builder(
+                        buildDefaultDragHandles: false,
                         itemCount: state.newTraining.exercises.length,
+                        onReorderItem: (oldIndex, newIndex) {
+                          if (newIndex == oldIndex) return;
+
+                          final updatedExercises = List<Exercise>.from(
+                            state.newTraining.exercises,
+                          );
+                          final movedExercise = updatedExercises.removeAt(
+                            oldIndex,
+                          );
+                          updatedExercises.insert(newIndex, movedExercise);
+
+                          final updatedFieldIds = List<int>.from(
+                            _exerciseFieldIds,
+                          );
+                          final movedFieldId = updatedFieldIds.removeAt(
+                            oldIndex,
+                          );
+                          updatedFieldIds.insert(newIndex, movedFieldId);
+                          setState(() {
+                            _exerciseFieldIds
+                              ..clear()
+                              ..addAll(updatedFieldIds);
+                          });
+                          context.read<TrainingCubit>().startNewTraining(
+                            state.newTraining.copyWith(
+                              exercises: updatedExercises,
+                            ),
+                          );
+                        },
                         itemBuilder: (context, index) {
                           return Row(
+                            key: ValueKey(_exerciseFieldIds[index]),
                             children: [
+                              ReorderableDragStartListener(
+                                index: index,
+                                child: IconButton(
+                                  tooltip: AppLocalizations.of(
+                                    context,
+                                  )!.reorderExerciseTooltip,
+                                  onPressed: () {},
+                                  icon: const Icon(Icons.drag_handle),
+                                ),
+                              ),
                               Expanded(
-                                child: ExerciseRow(exerciseIndex: index),
+                                child: ExerciseRow(
+                                  exerciseIndex: index,
+                                  fieldId: _exerciseFieldIds[index],
+                                ),
                               ),
                               IconButton(
-                                icon: Icon(Icons.delete),
+                                icon: const Icon(Icons.delete),
                                 onPressed: () {
+                                  _exerciseFieldIds.removeAt(index);
                                   final updatedExercises = List<Exercise>.from(
                                     state.newTraining.exercises,
                                   )..removeAt(index);
@@ -115,6 +172,7 @@ class _TrainingFormState extends State<TrainingForm> {
                     SizedBox(height: 16),
                     ElevatedButton(
                       onPressed: () {
+                        _exerciseFieldIds.add(_nextExerciseFieldId++);
                         context.read<TrainingCubit>().addExerciseToNewTraining(
                           Exercise(exerciseNameId: 0, reps: 0, kgs: 0.0),
                         );
@@ -125,14 +183,38 @@ class _TrainingFormState extends State<TrainingForm> {
                     ElevatedButton(
                       onPressed: () {
                         if (_formKey.currentState?.saveAndValidate() ?? false) {
-                          if (state.newTraining.id != null) {
+                          final values = _formKey.currentState!.value;
+                          final training = state.newTraining.copyWith(
+                            title: values['title'] as String,
+                            description: values['description'] as String?,
+                            exercises: [
+                              for (
+                                var index = 0;
+                                index < state.newTraining.exercises.length;
+                                index++
+                              )
+                                state.newTraining.exercises[index].copyWith(
+                                  plannedSets:
+                                      (values['sets_${_exerciseFieldIds[index]}']
+                                              as num)
+                                          .toInt(),
+                                  reps:
+                                      (values['reps_${_exerciseFieldIds[index]}']
+                                              as num)
+                                          .toInt(),
+                                  kgs:
+                                      (values['kgs_${_exerciseFieldIds[index]}']
+                                              as num)
+                                          .toDouble(),
+                                ),
+                            ],
+                          );
+                          if (training.id != null) {
                             context.read<TrainingCubit>().updateTraining(
-                              state.newTraining,
+                              training,
                             );
                           } else {
-                            context.read<TrainingCubit>().addTraining(
-                              state.newTraining,
-                            );
+                            context.read<TrainingCubit>().addTraining(training);
                           }
                         }
                       },
