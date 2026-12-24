@@ -153,6 +153,53 @@ void main() {
   );
 
   test(
+    'listing trainings keeps order, empty routines and planned sets',
+    () async {
+      final firstNameId = await database.insert('exercise_name', {
+        'name': 'First Lift',
+      });
+      final secondNameId = await database.insert('exercise_name', {
+        'name': 'Second Lift',
+      });
+      final repository = TrainingRepository(database);
+      await repository.insertTraining(
+        Training(
+          title: 'Full',
+          description: 'Both lifts',
+          exercises: [
+            Exercise(
+              exerciseNameId: secondNameId,
+              reps: 10,
+              kgs: 20,
+              plannedSets: 2,
+            ),
+            Exercise(
+              exerciseNameId: firstNameId,
+              reps: 8,
+              kgs: 40,
+              plannedSets: 4,
+            ),
+          ],
+        ),
+      );
+      await repository.insertTraining(
+        const Training(title: 'Empty', exercises: []),
+      );
+
+      final trainings = await repository.getTrainings();
+
+      expect(trainings.map((training) => training.title), ['Full', 'Empty']);
+      expect(trainings.first.description, 'Both lifts');
+      expect(trainings.first.exercises.map((e) => e.exerciseName), [
+        'Second Lift',
+        'First Lift',
+      ]);
+      expect(trainings.first.exercises.map((e) => e.plannedSets), [2, 4]);
+      expect(trainings.last.exercises, isEmpty);
+    },
+  );
+
+  test(
     'goals reference exercise-name IDs when their exercise IDs differ',
     () async {
       final customNameId = await database.insert('exercise_name', {
