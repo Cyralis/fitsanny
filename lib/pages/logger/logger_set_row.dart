@@ -17,6 +17,10 @@ class LoggerSetRow extends StatelessWidget {
   final bool current;
   final VoidCallback? onUnlog;
 
+  /// The user changed the weight or reps of this set (typed or +/-).
+  final ValueChanged<num?>? onKgsChanged;
+  final ValueChanged<num?>? onRepsChanged;
+
   const LoggerSetRow({
     super.key,
     required this.idx,
@@ -26,6 +30,8 @@ class LoggerSetRow extends StatelessWidget {
     this.logged = false,
     this.current = false,
     this.onUnlog,
+    this.onKgsChanged,
+    this.onRepsChanged,
   });
 
   @override
@@ -98,14 +104,15 @@ class LoggerSetRow extends StatelessWidget {
         label: '${l10n.kgsLabel}, $set',
         initialValue: kgs,
         showLabel: false,
+        onUserChanged: onKgsChanged,
       ),
       reps: FormStepper(
         name: 'reps_${exerciseId}_$idx',
         label: '${l10n.repsLabel}, $set',
         initialValue: reps,
         isInteger: true,
-        showStepperButtons: false,
         showLabel: false,
+        onUserChanged: onRepsChanged,
       ),
     );
   }
@@ -152,8 +159,8 @@ class _SetColumns extends StatelessWidget {
       spacing: AppSpacing.sm,
       children: [
         SizedBox(width: 34, child: number),
-        Expanded(flex: 3, child: weight),
-        Expanded(flex: 2, child: reps),
+        Expanded(child: weight),
+        Expanded(child: reps),
       ],
     );
   }

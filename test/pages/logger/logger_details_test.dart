@@ -10,6 +10,7 @@ import 'package:fitsanny/model/set.dart';
 import 'package:fitsanny/model/training.dart';
 import 'package:fitsanny/pages/logger/logger_cubit.dart';
 import 'package:fitsanny/pages/logger/logger_details.dart';
+import 'package:fitsanny/pages/logger/logger_set_row.dart';
 import 'package:fitsanny/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -147,6 +148,16 @@ Training _legs({int plannedSets = 2}) => Training(
   ],
 );
 
+/// Weight and reps fields of the set rows, row by row.
+List<TextField> _setFields(WidgetTester tester) => tester
+    .widgetList<TextField>(
+      find.descendant(
+        of: find.byType(LoggerSetRow),
+        matching: find.byType(TextField),
+      ),
+    )
+    .toList();
+
 void main() {
   testWidgets('Log set confirms one set at a time and Save keeps them all', (
     tester,
@@ -164,11 +175,9 @@ void main() {
     await tester.tap(find.text('Log set'));
     await tester.pumpAndSettle();
     expect(find.text('2 of 2 sets logged'), findsOneWidget);
-    // Nothing left to log: Save is the one button.
+    // Nothing left to log: Save is the one button, and the last Log set
+    // tap has already saved the log.
     expect(find.text('Log set'), findsNothing);
-
-    await tester.tap(find.text('Save'));
-    await tester.pump();
     expect(logCubit.savedLogs!.single.sets, hasLength(2));
   });
 
@@ -228,12 +237,72 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Log set'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Save'));
-    await tester.pump();
 
     final set = logCubit.savedLogs!.single.sets.single;
     expect(set.kgs, 63.5);
     expect(set.reps, 8);
+  });
+
+  testWidgets('a change carries to later untouched sets, never to logged or '
+      'hand-edited ones', (tester) async {
+    final logCubit = await _pumpNewLog(
+      tester,
+      _legs(plannedSets: 4),
+      const Size(400, 900),
+    );
+    List<String> weights() => [
+      for (var i = 0; i < 8; i += 2) _setFields(tester)[i].controller!.text,
+    ];
+    List<String> reps() => [
+      for (var i = 1; i < 8; i += 2) _setFields(tester)[i].controller!.text,
+    ];
+
+    // Sets 1 and 2 are logged at their prefilled 20 kg.
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(find.text('Log set'));
+      await tester.pumpAndSettle();
+    }
+    // Set 4 is typed by hand.
+    await tester.enterText(find.byWidget(_setFields(tester)[6]), '30');
+    await tester.pump();
+    // Set 1 goes to 62.5: a comma is read as the decimal point.
+    await tester.enterText(find.byWidget(_setFields(tester)[0]), '62,5');
+    await tester.pump();
+    expect(weights(), ['62.5', '20', '62.5', '30']);
+
+    // Reps have +/- too (weight and reps buttons alternate), and carry the
+    // same way.
+    await tester.tap(find.byTooltip('Increase').at(5)); // reps of set 3
+    await tester.pump();
+    expect(reps(), ['5', '5', '6', '6']);
+
+    // Log the rest: the last tap saves.
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(find.text('Log set'));
+      await tester.pumpAndSettle();
+    }
+    final sets = logCubit.savedLogs!.single.sets;
+    expect(sets.map((s) => s.kgs), [62.5, 20, 62.5, 30]);
+    expect(sets.map((s) => s.reps), [5, 5, 6, 6]);
+  });
+
+  testWidgets('a number that is not valid carries nowhere and blocks saving', (
+    tester,
+  ) async {
+    final logCubit = await _pumpNewLog(
+      tester,
+      _legs(plannedSets: 2),
+      const Size(400, 800),
+    );
+
+    await tester.enterText(find.byWidget(_setFields(tester)[0]), '');
+    await tester.pump();
+    expect(_setFields(tester)[2].controller!.text, '20');
+
+    await tester.tap(find.text('Save'));
+    await tester.pump();
+    expect(logCubit.savedLogs, isNull);
+    expect(find.text('Enter a valid number'), findsWidgets);
   });
 
   testWidgets('an exercise added during the log joins with its last values', (

@@ -33,6 +33,9 @@ class _LoggerDetailsState extends State<LoggerDetails> {
   Log? log;
   bool isLoading = false;
 
+  /// A save is in flight; a second tap must not store the log twice.
+  bool _saving = false;
+
   /// Sets Sanny confirmed, as `<exerciseId>_<index>`. Progress only: saving
   /// keeps every set on screen.
   final core.Set<String> _logged = {};
@@ -118,6 +121,7 @@ class _LoggerDetailsState extends State<LoggerDetails> {
   }
 
   void _handleSaveComplete(bool success, {dynamic data}) {
+    _saving = false;
     if (success) {
       Navigator.pop(context);
     } else if (data is Map && data['saved'] == true) {
@@ -189,6 +193,31 @@ class _LoggerDetailsState extends State<LoggerDetails> {
       return;
     }
     setState(() => _logged.add(next));
+    // The last set is logged: that tap saves the log too.
+    if (_keysOf(log!.sets).every(_logged.contains)) _save();
+  }
+
+  /// A set the user has changed by hand, as `kgs_<key>` or `reps_<key>`.
+  /// Carry-forward leaves these alone.
+  final core.Set<String> _touched = {};
+
+  /// Sets of one exercise are numbered from 0 in the order they are shown.
+  int _setCount(int exerciseId) =>
+      log!.sets.where((s) => s.exerciseId == exerciseId).length;
+
+  /// A change on one set applies to the later sets of the same exercise that
+  /// are neither logged nor changed by hand. Saved values stay as they are.
+  void _carryForward(int exerciseId, int index, String field, num? value) {
+    _touched.add('${field}_${_key(exerciseId, index)}');
+    // Still typing: nothing valid to carry yet.
+    if (value == null) return;
+    final fields = _formKey.currentState?.fields;
+    if (fields == null) return;
+    for (var next = index + 1; next < _setCount(exerciseId); next++) {
+      final key = _key(exerciseId, next);
+      if (_logged.contains(key) || _touched.contains('${field}_$key')) continue;
+      fields['${field}_$key']?.didChange(value);
+    }
   }
 
   void _showInvalidNumber() {
@@ -200,6 +229,7 @@ class _LoggerDetailsState extends State<LoggerDetails> {
   }
 
   void _save() {
+    if (_saving) return;
     HapticFeedback.mediumImpact();
     final formState = _formKey.currentState;
     if (formState == null || !formState.saveAndValidate()) {
@@ -238,6 +268,7 @@ class _LoggerDetailsState extends State<LoggerDetails> {
     }).toList();
 
     if (log != null) {
+      _saving = true;
       final date = formState.fields['date']?.value;
       final updatedLog = log!.copyWith(sets: sets, createdAt: date);
 
@@ -354,6 +385,18 @@ class _LoggerDetailsState extends State<LoggerDetails> {
                                         current: key == currentKey,
                                         onUnlog: () =>
                                             setState(() => _logged.remove(key)),
+                                        onKgsChanged: (value) => _carryForward(
+                                          exerciseId,
+                                          setIndex,
+                                          'kgs',
+                                          value,
+                                        ),
+                                        onRepsChanged: (value) => _carryForward(
+                                          exerciseId,
+                                          setIndex,
+                                          'reps',
+                                          value,
+                                        ),
                                       );
                                     }),
                                     Padding(
@@ -373,14 +416,16 @@ class _LoggerDetailsState extends State<LoggerDetails> {
                                                           exerciseId,
                                                     );
                                                 if (index >= 0) {
+                                                  final removed = _key(
+                                                    exerciseId,
+                                                    sets.length - 1,
+                                                  );
                                                   setState(() {
                                                     log?.sets.removeAt(index);
-                                                    _logged.remove(
-                                                      _key(
-                                                        exerciseId,
-                                                        sets.length - 1,
-                                                      ),
-                                                    );
+                                                    _logged.remove(removed);
+                                                    _touched
+                                                      ..remove('kgs_$removed')
+                                                      ..remove('reps_$removed');
                                                   });
                                                 }
                                               },
