@@ -999,6 +999,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{exercise} · set {index} of {total}'**
   String dockSetTitle(String exercise, int index, int total);
+
+  /// No description provided for @captionAlsoSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Also set {sets} → {what}'**
+  String captionAlsoSet(String sets, String what);
+
+  /// No description provided for @captionAlsoChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Also changed set {sets}'**
+  String captionAlsoChanged(String sets);
+
+  /// No description provided for @captionWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'{kgs} kg'**
+  String captionWeight(double kgs);
+
+  /// No description provided for @captionReps.
+  ///
+  /// In en, this message translates to:
+  /// **'{reps} reps'**
+  String captionReps(int reps);
+
+  /// No description provided for @captionWeightReps.
+  ///
+  /// In en, this message translates to:
+  /// **'{kgs} kg × {reps}'**
+  String captionWeightReps(double kgs, int reps);
+
+  /// No description provided for @setsRangeSpoken.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} to {to}'**
+  String setsRangeSpoken(int from, int to);
+
+  /// No description provided for @announceSetLogged.
+  ///
+  /// In en, this message translates to:
+  /// **'Set {n} logged, {kgs} kilograms, {reps} reps.'**
+  String announceSetLogged(int n, double kgs, int reps);
+
+  /// No description provided for @announceAlsoSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Also set {sets} now {what}.'**
+  String announceAlsoSet(String sets, String what);
+
+  /// No description provided for @announceAlsoChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Also changed set {sets}.'**
+  String announceAlsoChanged(String sets);
+
+  /// No description provided for @announceNextSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Next: {exercise}, set {n}, {kgs} kilograms, {reps} reps.'**
+  String announceNextSet(String exercise, int n, double kgs, int reps);
+
+  /// No description provided for @announceAllSetsLogged.
+  ///
+  /// In en, this message translates to:
+  /// **'All sets logged. Save the log.'**
+  String get announceAllSetsLogged;
 }
 
 class _AppLocalizationsDelegate

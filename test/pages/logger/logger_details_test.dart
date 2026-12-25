@@ -164,6 +164,12 @@ Finder _dockIncrease() => find.descendant(
   matching: find.byTooltip('Increase'),
 );
 
+/// Sets logged and total, as the dock's progress line draws them.
+(int, int) _progress(WidgetTester tester) {
+  final dock = tester.widget<LoggerDock>(find.byType(LoggerDock));
+  return (dock.logged, dock.total);
+}
+
 /// Weight and reps of the read-only rows, in the order shown.
 List<(double, int)> _rows(WidgetTester tester) => [
   for (final row in tester.widgetList<LoggerSetRow>(find.byType(LoggerSetRow)))
@@ -185,7 +191,7 @@ void main() {
 
       // Save is in the app bar until every set is logged.
       expect(find.text('Squat · set 1 of 2'), findsOneWidget);
-      expect(find.text('0 of 2 sets logged'), findsOneWidget);
+      expect(_progress(tester), (0, 2));
       expect(find.text('Log set 1'), findsOneWidget);
       expect(find.text('Save'), findsOneWidget);
       expect(find.text('Save log'), findsNothing);
@@ -247,7 +253,7 @@ void main() {
     await tester.tap(find.text('Mark as not logged'));
     await tester.pumpAndSettle();
 
-    expect(find.text('0 of 2 sets logged'), findsOneWidget);
+    expect(_progress(tester), (0, 2));
     expect(find.byIcon(Icons.check), findsNothing);
     expect(find.text('Log set 1'), findsOneWidget);
   });
@@ -261,7 +267,7 @@ void main() {
     await tester.tap(find.text('Log set 1'));
     await tester.pumpAndSettle();
 
-    expect(find.text('0 of 2 sets logged'), findsOneWidget);
+    expect(_progress(tester), (0, 2));
     expect(find.text('Enter a valid number'), findsWidgets);
   });
 
@@ -390,7 +396,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Face pull'), findsOneWidget);
-    expect(find.text('0 of 5 sets logged'), findsOneWidget);
+    expect(_progress(tester), (0, 5));
 
     await tester.tap(find.text('Save'));
     await tester.pump();
@@ -745,5 +751,82 @@ void main() {
     // Even after settling (if we don't update the cubit), it should stay loading or empty
     // In a real app, loadTraining would be called and eventually update the state.
     // Here we just verify the guard works.
+  });
+
+  group('set-logged beat', () {
+    const caption = 'Also set 2–3 → 62.5 kg';
+
+    testWidgets('the caption names what the carry changed, for 2.5 s, and '
+        'a live region says it', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await _pumpNewLog(tester, _legs(plannedSets: 3), const Size(400, 900));
+      await tester.enterText(_dockFields(tester)[0], '62,5');
+      await tester.pump();
+
+      await tester.tap(find.text('Log set 1'));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text(caption), findsOneWidget);
+      // Hidden from screen readers; the announcement says it instead.
+      expect(find.bySemanticsLabel(caption), findsNothing);
+      expect(
+        find.bySemanticsLabel(
+          'Set 1 logged, 62.5 kilograms, 5 reps. '
+          'Also set 2 to 3 now 62.5 kg. '
+          'Next: Squat, set 2, 62.5 kilograms, 5 reps.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.bySemanticsLabel('1 of 3 sets logged'), findsOneWidget);
+
+      // Still there just before 2.5 s, gone once it has faded out.
+      await tester.pump(const Duration(milliseconds: 2200));
+      expect(find.text(caption), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(find.text(caption), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text(caption), findsNothing);
+      semantics.dispose();
+    });
+
+    testWidgets('only the rows the carry changed flash, and nothing is '
+        'shown when it changed nothing', (tester) async {
+      await _pumpNewLog(tester, _legs(plannedSets: 3), const Size(400, 900));
+      List<int> pulses() => [
+        for (final row in tester.widgetList<LoggerSetRow>(
+          find.byType(LoggerSetRow),
+        ))
+          row.carryPulse,
+      ];
+
+      // Nothing was edited: nothing to say, no flash.
+      await tester.tap(find.text('Log set 1'));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.textContaining('Also set'), findsNothing);
+      expect(pulses(), [0, 0, 0]);
+
+      // Set 2 goes to 62.5 and set 3 follows; set 1 is not touched.
+      await tester.enterText(_dockFields(tester)[0], '62,5');
+      await tester.pump();
+      await tester.tap(find.text('Log set 2'));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('Also set 3 → 62.5 kg'), findsOneWidget);
+      expect(pulses(), [0, 0, 1]);
+
+      // Selecting another set takes the caption away.
+      await _selectRow(tester, 1);
+      expect(find.textContaining('Also set'), findsNothing);
+    });
+
+    testWidgets('the progress line has one segment per set', (tester) async {
+      await _pumpNewLog(tester, _legs(plannedSets: 3), const Size(400, 900));
+      await tester.tap(find.text('Log set 1'));
+      await tester.pump(const Duration(milliseconds: 300));
+      final dock = tester.widget<LoggerDock>(find.byType(LoggerDock));
+      expect(dock.segments, [
+        [true, false, false],
+      ]);
+      // The dock no longer carries a text counter.
+      expect(find.text('1 of 3 sets logged'), findsNothing);
+    });
   });
 }

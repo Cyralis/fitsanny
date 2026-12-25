@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fitsanny/components/labeled_field.dart';
 import 'package:fitsanny/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -60,26 +62,97 @@ class _FormStepperState extends State<FormStepper> {
 
   @override
   void dispose() {
+    _holdTimer?.cancel();
     _controller.dispose();
     super.dispose();
   }
 
-  void _increment() => _step(1);
+  /// The value one step from now, as [_step] will set it.
+  num _stepped(int direction) {
+    // One decimal is all a weight shows; keep sums such as 62.3 + 1 exact.
+    final next = widget.isInteger
+        ? _currentValue.toInt() + direction
+        : ((_currentValue + direction) * 10).round() / 10;
+    final clamped = next.clamp(widget.minValue, double.infinity);
+    return widget.isInteger ? clamped.toInt() : clamped;
+  }
 
-  void _decrement() => _step(-1);
-
-  void _step(int direction) {
+  /// Steps by one; false when the value is already at its minimum.
+  bool _step(int direction) {
+    final before = _currentValue;
     setState(() {
-      // One decimal is all a weight shows; keep sums such as 62.3 + 1 exact.
-      final next = widget.isInteger
-          ? _currentValue.toInt() + direction
-          : ((_currentValue + direction) * 10).round() / 10;
-      _currentValue = next.clamp(widget.minValue, double.infinity);
-      if (widget.isInteger) {
-        _currentValue = _currentValue.toInt();
-      }
+      _currentValue = _stepped(direction);
       _controller.text = _formatValue(_currentValue);
     });
+    return _currentValue != before;
+  }
+
+  /// One step, however the button was pressed.
+  bool _stepAndNotify(int direction, FormFieldState<num> field) {
+    final changed = _step(direction);
+    field.didChange(_currentValue);
+    widget.onUserChanged?.call(_currentValue);
+    return changed;
+  }
+
+  // Hold to repeat: a Listener and a Timer, not onLongPress, which fires once
+  // and late. A press steps at once; after [_holdDelay] it repeats, faster
+  // after [_fastAfter]. Releasing, leaving the button or reaching the minimum
+  // ends it.
+  static const _holdDelay = Duration(milliseconds: 350);
+  static const _fastAfter = Duration(milliseconds: 1200);
+  static const _fastInterval = Duration(microseconds: 62500); // 16 a second
+
+  /// 8 steps a second for a weight, 6 for reps, until [_fastAfter].
+  Duration get _slowInterval => widget.isInteger
+      ? const Duration(microseconds: 166667)
+      : const Duration(milliseconds: 125);
+
+  Timer? _holdTimer;
+  Duration _heldFor = Duration.zero;
+  int _holdSteps = 0;
+
+  /// The press already stepped, so the tap that ends it must not. Keyboard
+  /// and screen reader activations have no press and do step.
+  bool _pressStepped = false;
+
+  void _startHold(int direction, FormFieldState<num> field) {
+    _holdTimer?.cancel();
+    _pressStepped = true;
+    _heldFor = Duration.zero;
+    _holdSteps = 0;
+    HapticFeedback.selectionClick();
+    _stepAndNotify(direction, field);
+    if (_stepped(direction) != _currentValue) {
+      _scheduleRepeat(direction, field, _holdDelay);
+    }
+  }
+
+  void _scheduleRepeat(
+    int direction,
+    FormFieldState<num> field,
+    Duration after,
+  ) {
+    _heldFor += after;
+    _holdTimer = Timer(after, () {
+      if (!mounted) return;
+      _stepAndNotify(direction, field);
+      _holdSteps++;
+      final fast = _heldFor >= _fastAfter;
+      // A haptic for every step up to 8 a second, then for every third.
+      if (!fast || _holdSteps % 3 == 0) HapticFeedback.selectionClick();
+      // Stops at the minimum.
+      if (_stepped(direction) != _currentValue) {
+        _scheduleRepeat(direction, field, fast ? _fastInterval : _slowInterval);
+      }
+    });
+  }
+
+  void _endPress() {
+    _holdTimer?.cancel();
+    _holdTimer = null;
+    // The tap of the same release runs in this event; clear the flag after.
+    scheduleMicrotask(() => _pressStepped = false);
   }
 
   /// Shows a value that was set from outside, such as a carried-forward one.
@@ -147,20 +220,10 @@ class _FormStepperState extends State<FormStepper> {
             prefixIconConstraints: const BoxConstraints(),
             suffixIconConstraints: const BoxConstraints(),
             prefixIcon: widget.showStepperButtons
-                ? _buildButton(
-                    Icons.remove,
-                    l10n.decreaseTooltip,
-                    _decrement,
-                    field,
-                  )
+                ? _buildButton(Icons.remove, l10n.decreaseTooltip, -1, field)
                 : null,
             suffixIcon: widget.showStepperButtons
-                ? _buildButton(
-                    Icons.add,
-                    l10n.increaseTooltip,
-                    _increment,
-                    field,
-                  )
+                ? _buildButton(Icons.add, l10n.increaseTooltip, 1, field)
                 : null,
           ),
           onChanged: (val) => _onChanged(val, field),
@@ -171,9 +234,20 @@ class _FormStepperState extends State<FormStepper> {
             FocusScope.of(context).unfocus();
           },
         );
+        // Swiping up or down changes the value with no hold gesture.
+        final adjustable = widget.showStepperButtons
+            ? Semantics(
+                value: _formatValue(_currentValue),
+                increasedValue: _formatValue(_stepped(1)),
+                decreasedValue: _formatValue(_stepped(-1)),
+                onIncrease: () => _stepAndNotify(1, field),
+                onDecrease: () => _stepAndNotify(-1, field),
+                child: input,
+              )
+            : input;
         return widget.showLabel
-            ? LabeledField(label: widget.label, child: input)
-            : Semantics(label: widget.label, child: input);
+            ? LabeledField(label: widget.label, child: adjustable)
+            : Semantics(label: widget.label, child: adjustable);
       },
     );
   }
@@ -181,32 +255,47 @@ class _FormStepperState extends State<FormStepper> {
   Widget _buildButton(
     IconData icon,
     String tooltip,
-    VoidCallback callback,
+    int direction,
     FormFieldState<num> field,
   ) {
     final line = BorderSide(
       color: Theme.of(context).colorScheme.outlineVariant,
     );
-    return Container(
-      width: 40,
-      height: 48,
-      decoration: BoxDecoration(
-        border: icon == Icons.remove
-            ? BorderDirectional(end: line)
-            : BorderDirectional(start: line),
-      ),
-      child: IconButton(
-        tooltip: tooltip,
-        padding: EdgeInsets.zero,
-        iconSize: 20,
-        color: Theme.of(context).colorScheme.onSurface,
-        icon: Icon(icon),
-        onPressed: () {
-          HapticFeedback.selectionClick();
-          callback();
-          field.didChange(_currentValue);
-          widget.onUserChanged?.call(_currentValue);
-        },
+    const size = Size(40, 48);
+    return Listener(
+      onPointerDown: (_) => _startHold(direction, field),
+      onPointerMove: (event) {
+        // Leaving the button ends the hold.
+        if (!(Offset.zero & size).contains(event.localPosition)) {
+          _holdTimer?.cancel();
+        }
+      },
+      onPointerUp: (_) => _endPress(),
+      onPointerCancel: (_) => _endPress(),
+      child: Container(
+        width: size.width,
+        height: size.height,
+        decoration: BoxDecoration(
+          border: icon == Icons.remove
+              ? BorderDirectional(end: line)
+              : BorderDirectional(start: line),
+        ),
+        // Pressing is a hold here, not a request for the tooltip.
+        child: Tooltip(
+          message: tooltip,
+          triggerMode: TooltipTriggerMode.manual,
+          child: IconButton(
+            padding: EdgeInsets.zero,
+            iconSize: 20,
+            color: Theme.of(context).colorScheme.onSurface,
+            icon: Icon(icon),
+            onPressed: () {
+              if (_pressStepped) return;
+              HapticFeedback.selectionClick();
+              _stepAndNotify(direction, field);
+            },
+          ),
+        ),
       ),
     );
   }

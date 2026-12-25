@@ -210,5 +210,16 @@
   "updateSetN": "Aggiorna serie {n}",
   "allSetsLogged": "Tutte le {total} serie registrate",
   "saveLog": "Salva registro",
-  "dockSetTitle": "{exercise} · serie {index} di {total}"
+  "dockSetTitle": "{exercise} · serie {index} di {total}",
+  "captionAlsoSet": "Anche serie {sets} → {what}",
+  "captionAlsoChanged": "Cambiate anche le serie {sets}",
+  "captionWeight": "{kgs} kg",
+  "captionReps": "{reps} ripetizioni",
+  "captionWeightReps": "{kgs} kg × {reps}",
+  "setsRangeSpoken": "da {from} a {to}",
+  "announceSetLogged": "Serie {n} registrata, {kgs} chili, {reps} ripetizioni.",
+  "announceAlsoSet": "Anche serie {sets} ora {what}.",
+  "announceAlsoChanged": "Cambiate anche le serie {sets}.",
+  "announceNextSet": "Prossima: {exercise}, serie {n}, {kgs} chili, {reps} ripetizioni.",
+  "announceAllSetsLogged": "Tutte le serie registrate. Salva il registro."
 }

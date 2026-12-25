@@ -504,5 +504,117 @@
         "type": "int"
       }
     }
-  }
+  },
+  "captionAlsoSet": "Also set {sets} → {what}",
+  "@captionAlsoSet": {
+    "placeholders": {
+      "sets": {
+        "type": "String"
+      },
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "captionAlsoChanged": "Also changed set {sets}",
+  "@captionAlsoChanged": {
+    "placeholders": {
+      "sets": {
+        "type": "String"
+      }
+    }
+  },
+  "captionWeight": "{kgs} kg",
+  "@captionWeight": {
+    "placeholders": {
+      "kgs": {
+        "type": "double",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "captionReps": "{reps} reps",
+  "@captionReps": {
+    "placeholders": {
+      "reps": {
+        "type": "int"
+      }
+    }
+  },
+  "captionWeightReps": "{kgs} kg × {reps}",
+  "@captionWeightReps": {
+    "placeholders": {
+      "kgs": {
+        "type": "double",
+        "format": "decimalPattern"
+      },
+      "reps": {
+        "type": "int"
+      }
+    }
+  },
+  "setsRangeSpoken": "{from} to {to}",
+  "@setsRangeSpoken": {
+    "placeholders": {
+      "from": {
+        "type": "int"
+      },
+      "to": {
+        "type": "int"
+      }
+    }
+  },
+  "announceSetLogged": "Set {n} logged, {kgs} kilograms, {reps} reps.",
+  "@announceSetLogged": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "kgs": {
+        "type": "double",
+        "format": "decimalPattern"
+      },
+      "reps": {
+        "type": "int"
+      }
+    }
+  },
+  "announceAlsoSet": "Also set {sets} now {what}.",
+  "@announceAlsoSet": {
+    "placeholders": {
+      "sets": {
+        "type": "String"
+      },
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "announceAlsoChanged": "Also changed set {sets}.",
+  "@announceAlsoChanged": {
+    "placeholders": {
+      "sets": {
+        "type": "String"
+      }
+    }
+  },
+  "announceNextSet": "Next: {exercise}, set {n}, {kgs} kilograms, {reps} reps.",
+  "@announceNextSet": {
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      },
+      "n": {
+        "type": "int"
+      },
+      "kgs": {
+        "type": "double",
+        "format": "decimalPattern"
+      },
+      "reps": {
+        "type": "int"
+      }
+    }
+  },
+  "announceAllSetsLogged": "All sets logged. Save the log."
 }

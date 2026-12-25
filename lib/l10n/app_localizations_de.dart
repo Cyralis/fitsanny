@@ -642,4 +642,78 @@ class AppLocalizationsDe extends AppLocalizations {
   String dockSetTitle(String exercise, int index, int total) {
     return '$exercise · Satz $index von $total';
   }
+
+  @override
+  String captionAlsoSet(String sets, String what) {
+    return 'Auch Satz $sets → $what';
+  }
+
+  @override
+  String captionAlsoChanged(String sets) {
+    return 'Auch geändert: Satz $sets';
+  }
+
+  @override
+  String captionWeight(double kgs) {
+    final intl.NumberFormat kgsNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String kgsString = kgsNumberFormat.format(kgs);
+
+    return '$kgsString kg';
+  }
+
+  @override
+  String captionReps(int reps) {
+    return '$reps Wdh.';
+  }
+
+  @override
+  String captionWeightReps(double kgs, int reps) {
+    final intl.NumberFormat kgsNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String kgsString = kgsNumberFormat.format(kgs);
+
+    return '$kgsString kg × $reps';
+  }
+
+  @override
+  String setsRangeSpoken(int from, int to) {
+    return '$from bis $to';
+  }
+
+  @override
+  String announceSetLogged(int n, double kgs, int reps) {
+    final intl.NumberFormat kgsNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String kgsString = kgsNumberFormat.format(kgs);
+
+    return 'Satz $n erfasst, $kgsString Kilogramm, $reps Wiederholungen.';
+  }
+
+  @override
+  String announceAlsoSet(String sets, String what) {
+    return 'Auch Satz $sets jetzt $what.';
+  }
+
+  @override
+  String announceAlsoChanged(String sets) {
+    return 'Auch geändert: Satz $sets.';
+  }
+
+  @override
+  String announceNextSet(String exercise, int n, double kgs, int reps) {
+    final intl.NumberFormat kgsNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String kgsString = kgsNumberFormat.format(kgs);
+
+    return 'Als Nächstes: $exercise, Satz $n, $kgsString Kilogramm, $reps Wiederholungen.';
+  }
+
+  @override
+  String get announceAllSetsLogged =>
+      'Alle Sätze erfasst. Protokoll speichern.';
 }
