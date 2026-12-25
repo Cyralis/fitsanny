@@ -19,6 +19,11 @@ class FormStepper extends StatefulWidget {
   /// Turn off where a table head names the column; [label] is still spoken.
   final bool showLabel;
 
+  /// Called with the new value when the user types or taps +/-; null while
+  /// the typed text is not a valid number. Not called when the field is set
+  /// from outside (see [FormFieldState.didChange]).
+  final ValueChanged<num?>? onUserChanged;
+
   const FormStepper({
     required this.name,
     required this.label,
@@ -28,6 +33,7 @@ class FormStepper extends StatefulWidget {
     this.showStepperButtons = true,
     this.errorText,
     this.showLabel = true,
+    this.onUserChanged,
     super.key,
   });
 
@@ -52,9 +58,23 @@ class _FormStepperState extends State<FormStepper> {
         : value.toStringAsFixed(1);
   }
 
-  void _increment() {
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _increment() => _step(1);
+
+  void _decrement() => _step(-1);
+
+  void _step(int direction) {
     setState(() {
-      _currentValue += 1;
+      // One decimal is all a weight shows; keep sums such as 62.3 + 1 exact.
+      final next = widget.isInteger
+          ? _currentValue.toInt() + direction
+          : ((_currentValue + direction) * 10).round() / 10;
+      _currentValue = next.clamp(widget.minValue, double.infinity);
       if (widget.isInteger) {
         _currentValue = _currentValue.toInt();
       }
@@ -62,24 +82,30 @@ class _FormStepperState extends State<FormStepper> {
     });
   }
 
-  void _decrement() {
+  /// Shows a value that was set from outside, such as a carried-forward one.
+  /// Values that came from this field already match [_currentValue].
+  void _showExternalValue(num? value) {
+    if (value == null || value == _currentValue) return;
     setState(() {
-      _currentValue = (_currentValue - 1).clamp(
-        widget.minValue,
-        double.infinity,
-      );
-      if (widget.isInteger) {
-        _currentValue = _currentValue.toInt();
-      }
-      _controller.text = _formatValue(_currentValue);
+      _currentValue = value;
+      _controller.text = _formatValue(value);
     });
+  }
+
+  /// A tap selects the whole value, so typing replaces it.
+  void _selectAll() {
+    _controller.selection = TextSelection(
+      baseOffset: 0,
+      extentOffset: _controller.text.length,
+    );
   }
 
   void _onChanged(String value, FormFieldState<num> field) {
     final val = widget.isInteger ? int.tryParse(value) : double.tryParse(value);
     final validValue = val != null && val >= widget.minValue ? val : null;
-    field.didChange(validValue);
     if (validValue != null) _currentValue = validValue;
+    field.didChange(validValue);
+    widget.onUserChanged?.call(validValue);
   }
 
   @override
@@ -88,12 +114,14 @@ class _FormStepperState extends State<FormStepper> {
     return FormBuilderField<num>(
       name: widget.name,
       initialValue: _currentValue,
+      onChanged: _showExternalValue,
       validator: (val) => val == null || val < widget.minValue
           ? widget.errorText ?? l10n.invalidNumber
           : null,
       builder: (field) {
         final input = TextField(
           controller: _controller,
+          onTap: _selectAll,
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.titleMedium?.copyWith(
             fontWeight: FontWeight.w600,
@@ -177,6 +205,7 @@ class _FormStepperState extends State<FormStepper> {
           HapticFeedback.selectionClick();
           callback();
           field.didChange(_currentValue);
+          widget.onUserChanged?.call(_currentValue);
         },
       ),
     );

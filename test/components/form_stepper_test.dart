@@ -175,6 +175,70 @@ void main() {
     expect(find.text('43.5'), findsOneWidget);
   });
 
+  testWidgets('a tap selects the whole value so typing replaces it', (
+    tester,
+  ) async {
+    final formKey = GlobalKey<FormBuilderState>();
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: FormBuilder(
+            key: formKey,
+            child: const FormStepper(
+              name: 'kgs',
+              label: 'Weight (kg)',
+              initialValue: 62.5,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byType(TextField));
+    await tester.pump();
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(
+      field.controller!.selection,
+      const TextSelection(baseOffset: 0, extentOffset: 4),
+    );
+  });
+
+  testWidgets('a value set from outside is shown and typing is not notified', (
+    tester,
+  ) async {
+    final formKey = GlobalKey<FormBuilderState>();
+    final changes = <num?>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: FormBuilder(
+            key: formKey,
+            child: FormStepper(
+              name: 'kgs',
+              label: 'Weight (kg)',
+              initialValue: 20,
+              onUserChanged: changes.add,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    formKey.currentState!.fields['kgs']!.didChange(62.5);
+    await tester.pump();
+    expect(find.text('62.5'), findsOneWidget);
+    expect(changes, isEmpty);
+
+    await tester.tap(find.byTooltip('Increase'));
+    await tester.pump();
+    expect(find.text('63.5'), findsOneWidget);
+    expect(changes, [63.5]);
+  });
+
   testWidgets('a hidden label is still announced', (tester) async {
     final handle = tester.ensureSemantics();
     await tester.pumpWidget(
