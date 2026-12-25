@@ -11,7 +11,7 @@ import 'package:sqflite/sqflite.dart';
 part 'database_state.dart';
 
 class DatabaseCubit extends Cubit<DatabaseState> {
-  static const int version = 6;
+  static const int version = 7;
   static const String _dbName = 'fitsanny.db';
 
   DatabaseCubit() : super(InitialDatabaseState());
@@ -129,6 +129,12 @@ class DatabaseCubit extends Cubit<DatabaseState> {
         );
       }
     }
+
+    // A restored or bundled file may carry a wrong version number.
+    if (await _logCascadesFromTraining(database!)) {
+      debugPrint('⚠️ log still cascades from training, migrating it now...');
+      await database!.transaction(migrateDatabaseToVersion7);
+    }
   }
 
   Future<void> closeDatabase() async {
@@ -224,6 +230,11 @@ Future<void> upgradeDatabase(
   // Version 6: persist order and planned set count per routine exercise.
   if (oldVersion < 6) {
     await migrateDatabaseToVersion6(db);
+  }
+
+  // Version 7: deleting a routine keeps its log history.
+  if (oldVersion < 7) {
+    await migrateDatabaseToVersion7(db);
   }
 }
 
@@ -339,6 +350,56 @@ Future<void> migrateDatabaseToVersion6(DatabaseExecutor db) async {
       whereArgs: [association['association_rowid']],
     );
     positionsByTraining[trainingId] = position + 1;
+  }
+}
+
+Future<bool> _logCascadesFromTraining(DatabaseExecutor db) async {
+  final foreignKeys = await db.rawQuery('PRAGMA foreign_key_list(log)');
+  return foreignKeys.any(
+    (key) => key['from'] == 'training_id' && key['on_delete'] == 'CASCADE',
+  );
+}
+
+/// Rebuilds `log` so that deleting a routine sets `training_id` to NULL
+/// instead of deleting the log and, through `sets`, its sets.
+///
+/// Must run with foreign keys off (the default until the cubit enables them
+/// after opening): replacing `log` with them on would cascade into `sets`.
+Future<void> migrateDatabaseToVersion7(DatabaseExecutor db) async {
+  final foreignKeys = Sqflite.firstIntValue(
+    await db.rawQuery('PRAGMA foreign_keys'),
+  );
+  if (foreignKeys == 1) {
+    throw StateError('Cannot rebuild log while foreign keys are enabled');
+  }
+  if (!await _logCascadesFromTraining(db)) return;
+
+  final sequence = await db.rawQuery(
+    "SELECT seq FROM sqlite_sequence WHERE name = 'log'",
+  );
+  await db.execute('''
+    CREATE TABLE log_v7(
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      training_id INTEGER,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY(training_id) REFERENCES training(id) ON DELETE SET NULL
+    )
+  ''');
+  // A training_id with no routine left can only be detached history.
+  await db.execute('''
+    INSERT INTO log_v7 (id, training_id, created_at)
+    SELECT l.id, t.id, l.created_at
+    FROM log l
+    LEFT JOIN training t ON t.id = l.training_id
+  ''');
+  await db.execute('DROP TABLE log');
+  await db.execute('ALTER TABLE log_v7 RENAME TO log');
+  if (sequence.isNotEmpty) {
+    // Keep ids of deleted logs from being reused.
+    await db.execute(
+      "UPDATE sqlite_sequence SET seq = MAX(seq, ?) WHERE name = 'log'",
+      [sequence.first['seq']],
+    );
   }
 }
 

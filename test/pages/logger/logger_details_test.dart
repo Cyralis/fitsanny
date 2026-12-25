@@ -20,7 +20,7 @@ class FakeLoggerCubit extends Cubit<LoggerState> implements LoggerCubit {
   void chooseTraining(Training training) {}
 
   @override
-  Future<void> loadTraining(int trainingId) async {}
+  Future<void> loadTraining(int? trainingId) async {}
 
   @override
   void clearTraining() {}

@@ -102,5 +102,35 @@ void main() {
       expect(backedUp, isFalse);
       expect(cubit.state, TrainingsLoaded([training]));
     });
+
+    test(
+      'removeTraining reloads without a backup if nothing was deleted',
+      () async {
+        when(
+          () => repository.deleteTraining(training.id!),
+        ).thenAnswer((_) async => false);
+
+        bool? backedUp;
+        await cubit.removeTraining(
+          training.id!,
+          onBackedUp: (ok) => backedUp = ok,
+        );
+
+        expect(backedUp, isNull);
+        expect(cubit.state, TrainingsLoaded([training]));
+        verifyNever(() => fileService.backupDatabase(any()));
+      },
+    );
+
+    test('removeTraining reloads the list if the delete fails', () async {
+      when(
+        () => repository.deleteTraining(training.id!),
+      ).thenThrow(StateError('locked'));
+
+      await cubit.removeTraining(training.id!);
+
+      expect(cubit.state, TrainingsLoaded([training]));
+      verifyNever(() => fileService.backupDatabase(any()));
+    });
   });
 }

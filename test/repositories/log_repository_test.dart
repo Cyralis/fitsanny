@@ -325,4 +325,24 @@ void main() {
       expect(points.map((point) => point.volume), [480.0, 400.0]);
     },
   );
+
+  test('logs of a deleted routine are still listed without it', () async {
+    final logId = await insertLogWithSet('2024-06-10 10:00:00');
+    await database.update(getDatabaseTable(DatabaseTablesEnum.log), {
+      'training_id': null,
+    });
+
+    final logs = await logRepository.getLogsBetween(
+      DateTime(2024, 6, 1),
+      DateTime(2024, 6, 30),
+    );
+    final day = await logRepository.getLogsForDay(DateTime(2024, 6, 10));
+
+    for (final found in [logs, day]) {
+      expect(found.single.id, logId);
+      expect(found.single.trainingId, isNull);
+      expect(found.single.trainingName, isNull);
+      expect(found.single.sets, hasLength(1));
+    }
+  });
 }

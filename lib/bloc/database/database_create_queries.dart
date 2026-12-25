@@ -44,7 +44,7 @@ CREATE TABLE ${getDatabaseTable(DatabaseTablesEnum.log)}(
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   training_id INTEGER,
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY(training_id) REFERENCES ${getDatabaseTable(DatabaseTablesEnum.training)}(id) ON DELETE CASCADE
+  FOREIGN KEY(training_id) REFERENCES ${getDatabaseTable(DatabaseTablesEnum.training)}(id) ON DELETE SET NULL
 )
 ''';
 final String createSetTableQuery =

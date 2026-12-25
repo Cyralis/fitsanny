@@ -21,7 +21,16 @@ class LoggerCubit extends Cubit<LoggerState> {
     emit(UnchosenTraining());
   }
 
-  Future<void> loadTraining(int trainingId) async {
+  Future<void> loadTraining(int? trainingId) async {
+    if (trainingId == null) {
+      // The routine was deleted; the log's sets are still editable.
+      emit(
+        const ChosenTraining(
+          training: Training(title: '', exercises: []),
+        ),
+      );
+      return;
+    }
     if (_trainingRepository != null) {
       final training = await _trainingRepository.getTraining(trainingId);
       if (training != null) {

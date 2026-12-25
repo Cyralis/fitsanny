@@ -127,7 +127,7 @@ class LogRepository {
         logId,
         () => Log(
           id: logId,
-          trainingId: row['training_id'] as int,
+          trainingId: row['training_id'] as int?,
           trainingName: row['training_name'] as String?,
           createdAt: row['created_at'] == null
               ? null

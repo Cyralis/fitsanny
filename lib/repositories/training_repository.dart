@@ -79,14 +79,24 @@ class TrainingRepository {
     return trainings.values.toList();
   }
 
+  /// Deletes the routine but keeps its logged workouts, which lose their link.
   Future<bool> deleteTraining(int id) async {
-    final rowsAffected = await _database.delete(
-      getDatabaseTable(DatabaseTablesEnum.training),
-      where: 'id = ?',
-      whereArgs: [id],
-    );
+    return _database.transaction<bool>((txn) async {
+      // Explicit, so history survives even with foreign keys off.
+      await txn.update(
+        getDatabaseTable(DatabaseTablesEnum.log),
+        {'training_id': null},
+        where: 'training_id = ?',
+        whereArgs: [id],
+      );
+      final rowsAffected = await txn.delete(
+        getDatabaseTable(DatabaseTablesEnum.training),
+        where: 'id = ?',
+        whereArgs: [id],
+      );
 
-    return rowsAffected == 1;
+      return rowsAffected == 1;
+    });
   }
 
   Future<void> updateTraining(Training training) async {

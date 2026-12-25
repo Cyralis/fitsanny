@@ -37,7 +37,7 @@ void main() {
     await database.close();
   });
 
-  test('deleting a training cascades through its logs and sets', () async {
+  test('deleting a training keeps its logs and sets', () async {
     final exerciseNameId = await database.insert('exercise_name', {
       'name': 'Deadlift',
     });
@@ -65,8 +65,25 @@ void main() {
     );
     expect(await database.query('training'), isEmpty);
     expect(await database.query('training_exercises'), isEmpty);
-    expect(await database.query('log'), isEmpty);
-    expect(await database.query('sets'), isEmpty);
+    expect((await database.query('log')).single['id'], logId);
+    expect((await database.query('log')).single['training_id'], isNull);
+    expect(await database.query('sets'), hasLength(1));
+    expect(await database.rawQuery('PRAGMA foreign_key_check'), isEmpty);
+  });
+
+  test('deleting a training keeps its logs with foreign keys off', () async {
+    final trainingId = await database.insert('training', {'title': 'Pull'});
+    final logId = await database.insert('log', {'training_id': trainingId});
+    await database.execute('PRAGMA foreign_keys = OFF');
+
+    await TrainingRepository(database).deleteTraining(trainingId);
+
+    final log = (await database.query(
+      'log',
+      where: 'id = ?',
+      whereArgs: [logId],
+    )).single;
+    expect(log['training_id'], isNull);
   });
 
   test(

@@ -5,14 +5,16 @@ import 'package:fitsanny/model/set.dart';
 
 class Log extends Equatable {
   final int? id;
-  final int trainingId;
+
+  /// Null once the routine this was logged from has been deleted.
+  final int? trainingId;
   final List<Set> sets;
   final DateTime? createdAt;
   final String? trainingName;
 
   const Log({
     this.id,
-    required this.trainingId,
+    this.trainingId,
     required this.sets,
     this.createdAt,
     this.trainingName,

@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:fitsanny/bloc/database/database_create_queries.dart';
 import 'package:fitsanny/bloc/database/database_cubit.dart';
+import 'package:fitsanny/repositories/training_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -15,6 +16,13 @@ CREATE TABLE training_exercises(
   exercise_id INTEGER,
   FOREIGN KEY(training_id) REFERENCES training(id) ON DELETE CASCADE,
   FOREIGN KEY(exercise_id) REFERENCES exercise(id)
+)''';
+const _logV6 = '''
+CREATE TABLE log(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  training_id INTEGER,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY(training_id) REFERENCES training(id) ON DELETE CASCADE
 )''';
 const _setsV4 = '''
 CREATE TABLE sets(
@@ -97,7 +105,11 @@ void main() {
   };
 
   Future<void> expectCurrentSchema(Database db) async {
-    expect(await db.getVersion(), 6);
+    expect(await db.getVersion(), 7);
+    expect(
+      (await db.rawQuery('PRAGMA foreign_key_list(log)')).single['on_delete'],
+      'SET NULL',
+    );
     expect(await columns(db, 'training'), contains('description'));
     expect(await columns(db, 'goal'), contains('target_type'));
     expect(
@@ -105,7 +117,7 @@ void main() {
       containsAll(['position', 'planned_sets']),
     );
     for (final entry in rows.entries) {
-      final row = (await db.query(entry.key)).single;
+      final row = (await db.query(entry.key)).first;
       for (final value in entry.value.entries) {
         expect(row[value.key], value.value, reason: '${entry.key} row');
       }
@@ -119,7 +131,7 @@ void main() {
       createExerciseTableQuery,
       _trainingV1,
       _trainingExercisesV5,
-      createLoggerTableQuery,
+      _logV6,
       _setsV4,
     ], rows);
 
@@ -135,7 +147,7 @@ void main() {
         createExerciseTableQuery,
         createTrainingTableQuery,
         _trainingExercisesV5,
-        createLoggerTableQuery,
+        _logV6,
         _setsV4,
         _goalV3,
       ],
@@ -160,7 +172,7 @@ void main() {
         createExerciseTableQuery,
         createTrainingTableQuery,
         _trainingExercisesV5,
-        createLoggerTableQuery,
+        _logV6,
         createSetTableQuery,
         createGoalTableQuery,
       ],
@@ -175,5 +187,56 @@ void main() {
     final association = (await db.query('training_exercises')).single;
     expect(association['position'], 0);
     expect(association['planned_sets'], 3);
+  });
+
+  test('upgrades a version 6 database and keeps its log history', () async {
+    final db = await upgradeFrom(6, [
+      createExerciseNameTableQuery,
+      createExerciseTableQuery,
+      createTrainingTableQuery,
+      createTrainingExercisesTableQuery,
+      _logV6,
+      createSetTableQuery,
+      createGoalTableQuery,
+      // Log 9 was deleted, and log 8 points at a routine that is gone.
+      "INSERT INTO log (id, training_id, created_at) VALUES (8, 99, '2026-01-02')",
+      'INSERT INTO log (id, training_id) VALUES (9, 2)',
+      'DELETE FROM log WHERE id = 9',
+    ], rows);
+
+    await expectCurrentSchema(db);
+    expect(
+      (await db.query(
+        'log',
+        orderBy: 'id',
+      )).map((row) => [row['id'], row['training_id']]),
+      [
+        [3, 2],
+        [8, null],
+      ],
+    );
+    expect(
+      (await db.query('log', where: 'id = 8')).single['created_at'],
+      '2026-01-02',
+    );
+    // Ids of deleted logs are not reused.
+    expect(await db.insert('log', {'training_id': 2}), 10);
+
+    // The upgraded schema no longer deletes history with its routine.
+    await db.execute('PRAGMA foreign_keys = ON');
+    expect(await TrainingRepository(db).deleteTraining(2), isTrue);
+    expect(
+      (await db.query('log', where: 'id = 3')).single['training_id'],
+      isNull,
+    );
+    expect(await db.query('sets'), hasLength(1));
+    expect(await db.rawQuery('PRAGMA foreign_key_check'), isEmpty);
+  });
+
+  test('refuses to rebuild log while foreign keys are on', () async {
+    final db = database = await openDatabase(inMemoryDatabasePath);
+    await db.execute('PRAGMA foreign_keys = ON');
+
+    await expectLater(migrateDatabaseToVersion7(db), throwsStateError);
   });
 }

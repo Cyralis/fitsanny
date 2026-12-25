@@ -31,7 +31,7 @@ void main() {
   Future<void> createDatabase(List<String> queries) async {
     final database = await openDatabase(
       join(directory.path, 'fitsanny.db'),
-      version: 6,
+      version: DatabaseCubit.version,
       onCreate: (db, version) async {
         for (final query in queries) {
           await db.execute(query);
@@ -71,6 +71,31 @@ void main() {
     await cubit.initializeDatabase();
 
     expect(cubit.state, isA<LoadedDatabaseState>());
+  });
+
+  test('a log that still cascades from its routine is migrated', () async {
+    await createDatabase([
+      createExerciseNameTableQuery,
+      createExerciseTableQuery,
+      createTrainingTableQuery,
+      createTrainingExercisesTableQuery,
+      'CREATE TABLE log(id INTEGER PRIMARY KEY AUTOINCREMENT, '
+          'training_id INTEGER, created_at DATETIME DEFAULT CURRENT_TIMESTAMP, '
+          'FOREIGN KEY(training_id) REFERENCES training(id) ON DELETE CASCADE)',
+      createSetTableQuery,
+      createGoalTableQuery,
+      "INSERT INTO training (id, title) VALUES (1, 'Push')",
+      'INSERT INTO log (id, training_id) VALUES (4, 1)',
+      'INSERT INTO sets (id, log_id, reps, kgs) VALUES (5, 4, 5, 100.0)',
+    ]);
+
+    await cubit.initializeDatabase();
+
+    expect(cubit.state, isA<LoadedDatabaseState>());
+    final database = cubit.database!;
+    await database.delete('training');
+    expect((await database.query('log')).single['training_id'], isNull);
+    expect(await database.query('sets'), hasLength(1));
   });
 
   test('missing migration columns are added and rows are kept', () async {
