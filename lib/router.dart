@@ -114,6 +114,8 @@ final _router = GoRouter(
       ],
     ),
     GoRoute(path: '/profile', builder: (context, state) => const ProfilePage()),
+    // ponytail: outside the shell, so pushing from Profile cannot duplicate the shell's page keys.
+    GoRoute(path: '/profile/goals', builder: (context, state) => const GoalsPage()),
     // Full-screen pages: no shell app bar or bottom bar. '/goals/new' comes
     // before '/goals/:id' so "new" is not read as an id.
     GoRoute(
