@@ -948,6 +948,19 @@ void main() {
     expect(_rows(tester), hasLength(3));
   });
 
+  testWidgets('the Undo snackbar dismisses itself after 5 s', (tester) async {
+    await _pumpNewLog(tester, _legs(), const Size(400, 800));
+
+    await tester.tap(find.text('+ Set'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SnackBar), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SnackBar), findsNothing);
+  });
+
   testWidgets('+ Set after the last Log set puts the snackbar above the '
       'taller dock', (tester) async {
     await _pumpNewLog(tester, _legs(), const Size(400, 800));
