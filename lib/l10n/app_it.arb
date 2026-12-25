@@ -36,6 +36,15 @@
   "repsLabel": "Rip.",
   "errorPrefix": "Errore: {message}",
   "deletedBackupFailed": "Allenamento eliminato, ma il backup non è riuscito.",
+  "deleteTrainingTitle": "Eliminare l'allenamento?",
+  "deleteTrainingMessage": "\"{title}\" e la sua cronologia degli allenamenti verranno eliminati in modo permanente. Operazione irreversibile.",
+  "@deleteTrainingMessage": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "exerciseSavedBackupFailed": "Esercizio salvato, ma il backup non è riuscito.",
   "homeTooltip": "Home",
   "trainingTooltip": "Allenamento",

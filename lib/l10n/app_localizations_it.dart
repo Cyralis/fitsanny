@@ -136,6 +136,14 @@ class AppLocalizationsIt extends AppLocalizations {
       'Allenamento eliminato, ma il backup non è riuscito.';
 
   @override
+  String get deleteTrainingTitle => 'Eliminare l\'allenamento?';
+
+  @override
+  String deleteTrainingMessage(String title) {
+    return '\"$title\" e la sua cronologia degli allenamenti verranno eliminati in modo permanente. Operazione irreversibile.';
+  }
+
+  @override
   String get exerciseSavedBackupFailed =>
       'Esercizio salvato, ma il backup non è riuscito.';
 

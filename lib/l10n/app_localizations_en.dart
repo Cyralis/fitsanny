@@ -140,6 +140,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deletedBackupFailed => 'Training deleted, but the backup failed.';
 
   @override
+  String get deleteTrainingTitle => 'Delete training?';
+
+  @override
+  String deleteTrainingMessage(String title) {
+    return '\"$title\" and its workout history will be permanently deleted. This cannot be undone.';
+  }
+
+  @override
   String get exerciseSavedBackupFailed =>
       'Exercise saved, but the backup failed.';
 
