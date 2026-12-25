@@ -113,17 +113,23 @@ final _router = GoRouter(
         GoRoute(path: '/goals', pageBuilder: _tab(const GoalsPage())),
       ],
     ),
-    GoRoute(path: '/profile', builder: (context, state) => const ProfilePage()),
-    // ponytail: outside the shell, so pushing from Profile cannot duplicate the shell's page keys.
-    // The shell normally supplies Scaffold, app bar and padding, so this page supplies them too.
     GoRoute(
-      path: '/profile/goals',
-      builder: (context, state) => Scaffold(
-        appBar: AppBar(),
-        body: const SafeArea(
-          child: Padding(padding: EdgeInsets.all(16), child: GoalsPage()),
+      path: '/profile',
+      builder: (context, state) => const ProfilePage(),
+      routes: [
+        // ponytail: outside the shell, so pushing from Profile cannot duplicate the shell's page keys.
+        // The shell normally supplies Scaffold, app bar and padding, so this page supplies them too.
+        // Nested so go() and deep links keep Profile below it for Back.
+        GoRoute(
+          path: 'goals',
+          builder: (context, state) => Scaffold(
+            appBar: AppBar(),
+            body: const SafeArea(
+              child: Padding(padding: EdgeInsets.all(16), child: GoalsPage()),
+            ),
+          ),
         ),
-      ),
+      ],
     ),
     // Full-screen pages: no shell app bar or bottom bar. '/goals/new' comes
     // before '/goals/:id' so "new" is not read as an id.

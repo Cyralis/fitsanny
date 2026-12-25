@@ -87,8 +87,21 @@ class _GoalFormPageState extends State<GoalFormPage> {
     );
     if (confirmed != true || !mounted) return;
     await context.read<GoalCubit>().deleteGoal(goal.id!);
-    // The goal's detail page below this one is gone too.
-    if (mounted) context.go('/goals');
+    if (!mounted) return;
+    // The goal's detail page below this one is gone too. Opened from
+    // Profile > Goals, go back to that list; otherwise show the Goals tab.
+    final router = GoRouter.of(context);
+    final matches = router.routerDelegate.currentConfiguration.matches;
+    final list = matches.lastIndexWhere(
+      (match) => match.matchedLocation == '/profile/goals',
+    );
+    if (list == -1) {
+      router.go('/goals');
+      return;
+    }
+    for (var i = matches.length - 1; i > list; i--) {
+      router.pop();
+    }
   }
 
   @override
