@@ -30,6 +30,47 @@ void main() {
     expect(colors.surfaceContainerHigh, const Color(0xFFE9E9EC));
   });
 
+  testWidgets('dark scheme applies when the platform brightness is dark', (
+    tester,
+  ) async {
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+
+    late ThemeData theme;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: appTheme,
+        darkTheme: appDarkTheme,
+        themeMode: ThemeMode.system,
+        home: Builder(
+          builder: (context) {
+            theme = Theme.of(context);
+            return const Scaffold();
+          },
+        ),
+      ),
+    );
+
+    final colors = theme.colorScheme;
+    expect(theme.brightness, Brightness.dark);
+    expect(colors.primary, const Color(0xFFBDA8F2));
+    expect(colors.onPrimary, const Color(0xFF25174D));
+    expect(colors.primaryContainer, const Color(0xFF3B2875));
+    expect(colors.surface, const Color(0xFF18181B));
+    expect(colors.onSurface, const Color(0xFFF4F4F5));
+    expect(colors.outlineVariant, const Color(0xFF34343A));
+    expect(theme.scaffoldBackgroundColor, const Color(0xFF0F0F11));
+    expect(theme.cardTheme.color, const Color(0xFF18181B));
+    expect(theme.textTheme.bodyMedium!.color, const Color(0xFFF4F4F5));
+    expect(AppShadows.of(Brightness.dark), AppShadows.softDark);
+    expect(AppShadows.of(Brightness.light), AppShadows.soft);
+
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
+    await tester.pumpAndSettle();
+    expect(theme.brightness, Brightness.light);
+    expect(theme.colorScheme.primary, const Color(0xFF553C9A));
+  });
+
   testWidgets('type, radius and shadow tokens resolve', (tester) async {
     final text = appTheme.textTheme;
     expect(text.headlineMedium!.fontFamily, 'Roboto');
