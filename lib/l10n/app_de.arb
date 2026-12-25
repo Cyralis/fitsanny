@@ -158,6 +158,7 @@
   "delete": "Löschen",
   "logSavedBackupFailed": "Eintrag gespeichert, aber die Sicherung ist fehlgeschlagen: {message}",
   "profileTitle": "Profil",
+  "profileGoalsLabel": "Ziele",
   "settingsTitle": "Einstellungen",
   "languageLabel": "Sprache",
   "exportData": "Daten exportieren",

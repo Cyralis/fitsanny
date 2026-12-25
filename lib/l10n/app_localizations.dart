@@ -682,6 +682,12 @@ abstract class AppLocalizations {
   /// **'Profile'**
   String get profileTitle;
 
+  /// No description provided for @profileGoalsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Goals'**
+  String get profileGoalsLabel;
+
   /// No description provided for @settingsTitle.
   ///
   /// In en, this message translates to:

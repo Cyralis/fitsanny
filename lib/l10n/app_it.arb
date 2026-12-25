@@ -158,6 +158,7 @@
   "delete": "Elimina",
   "logSavedBackupFailed": "Registro salvato, ma il backup non è riuscito: {message}",
   "profileTitle": "Profilo",
+  "profileGoalsLabel": "Obiettivi",
   "settingsTitle": "Impostazioni",
   "languageLabel": "Lingua",
   "exportData": "Esporta dati",
