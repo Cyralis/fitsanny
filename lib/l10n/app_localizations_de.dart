@@ -156,6 +156,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get logTooltip => 'Protokoll';
 
   @override
+  String get startLogTooltip => 'Protokoll starten';
+
+  @override
   String get goalsTooltip => 'Ziele';
 
   @override

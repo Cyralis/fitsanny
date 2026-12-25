@@ -86,6 +86,7 @@
   "homeTooltip": "Home",
   "trainingTooltip": "Training",
   "logTooltip": "Log",
+  "startLogTooltip": "Start log",
   "goalsTooltip": "Goals",
   "pleaseChooseTraining": "Choose a training first",
   "goalTypeLabel": "Goal type",
