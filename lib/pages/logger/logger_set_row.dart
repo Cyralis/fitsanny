@@ -2,6 +2,7 @@ import 'package:fitsanny/l10n/app_localizations.dart';
 import 'package:fitsanny/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 
 /// One set of the log, read only: the docked editor changes its values.
 /// Tapping the row selects it for the dock.
@@ -72,6 +73,20 @@ class _LoggerSetRowState extends State<LoggerSetRow>
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final reduced = MediaQuery.disableAnimationsOf(context);
+    // Only Next is filled; logged and upcoming chips are quiet.
+    Widget chip(Widget child, {required Color color}) => Container(
+      width: 24,
+      height: 24,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+      ),
+      child: child,
+    );
+    final numberStyle = theme.textTheme.labelLarge?.copyWith(
+      fontWeight: FontWeight.w600,
+    );
     final Widget number;
     if (widget.logged) {
       number = _LoggedChip(
@@ -81,28 +96,57 @@ class _LoggerSetRowState extends State<LoggerSetRow>
         label: l10n.setLoggedLabel(widget.idx + 1),
       );
     } else if (widget.next) {
-      number = Container(
-        width: 24,
-        height: 24,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: colors.primary,
-          borderRadius: BorderRadius.circular(AppRadius.sm),
-        ),
-        child: Text(
+      number = chip(
+        Text(
           '${widget.idx + 1}',
-          style: theme.textTheme.labelLarge?.copyWith(
-            color: colors.onPrimary,
-            fontWeight: FontWeight.w600,
-          ),
+          style: numberStyle?.copyWith(color: colors.onPrimary),
         ),
+        color: colors.primary,
       );
     } else {
-      number = Text('${widget.idx + 1}');
+      number = chip(
+        Text(
+          '${widget.idx + 1}',
+          style: numberStyle?.copyWith(color: colors.onSurfaceVariant),
+        ),
+        color: colors.surfaceContainerLow,
+      );
     }
+    final locale = Localizations.localeOf(context).toString();
+    final weight = NumberFormat.decimalPattern(locale).format(widget.kgs);
+    final units = theme.textTheme.labelMedium?.copyWith(
+      fontSize: 12,
+      fontWeight: FontWeight.w500,
+      color: colors.onSurfaceVariant,
+    );
+    // The numerals flash in the primary colour when the carry changed them.
+    Widget value(String numeral, String unit, Color color) => Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(
+            text: numeral,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+              color: color,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+          TextSpan(text: ' $unit', style: units),
+        ],
+      ),
+      maxLines: 1,
+    );
     final radius = BorderRadius.circular(AppRadius.md);
     return Semantics(
       selected: widget.selected,
+      // The row says what the chip shows, and what the numerals mean.
+      label: [
+        if (widget.logged) l10n.setLoggedLabel(widget.idx + 1),
+        l10n.goalSubtitle(widget.kgs, widget.reps),
+      ].join(', '),
+      excludeSemantics: true,
+      onTap: widget.onTap == null ? null : () => widget.onTap!(),
       child: AnimatedBuilder(
         animation: _pulse,
         builder: (context, child) {
@@ -150,20 +194,30 @@ class _LoggerSetRowState extends State<LoggerSetRow>
                       Expanded(
                         child: AnimatedBuilder(
                           animation: _pulse,
-                          builder: (context, _) => Text(
-                            l10n.goalSubtitle(widget.kgs, widget.reps),
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              color: Color.lerp(
-                                colors.primary,
-                                colors.onSurface,
-                                Curves.easeOut.transform(_pulse.value),
-                              ),
-                              fontWeight: FontWeight.w600,
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
+                          builder: (context, _) {
+                            final color = Color.lerp(
+                              colors.primary,
+                              colors.onSurface,
+                              Curves.easeOut.transform(_pulse.value),
+                            )!;
+                            return Row(
+                              spacing: AppSpacing.sm,
+                              children: [
+                                // A fixed, right-aligned weight cell: the ×
+                                // and the reps sit at one x in every row.
+                                SizedBox(
+                                  width: 64,
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: Alignment.centerRight,
+                                    child: value(weight, l10n.kgUnit, color),
+                                  ),
+                                ),
+                                Text('×', style: units),
+                                value('${widget.reps}', l10n.repsUnit, color),
                               ],
-                            ),
-                          ),
+                            );
+                          },
                         ),
                       ),
                     ],

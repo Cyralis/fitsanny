@@ -4,6 +4,7 @@ import 'package:fitsanny/model/exercise.dart';
 import 'package:fitsanny/model/training.dart';
 import 'package:fitsanny/pages/logger/logger_cubit.dart';
 import 'package:fitsanny/pages/logger/logger_details.dart';
+import 'package:fitsanny/pages/logger/logger_dock.dart';
 import 'package:fitsanny/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -80,17 +81,17 @@ void main() {
     // ignored.
     await tester.tap(find.text('Log set 1'));
     await tester.pumpAndSettle();
-    expect(find.text('1 of 3 sets logged'), findsOneWidget);
+    expect(_loggedCount(tester), 1);
     advance(100);
     await tester.tap(find.text('Log set 2'));
     await tester.pumpAndSettle();
-    expect(find.text('1 of 3 sets logged'), findsOneWidget);
+    expect(_loggedCount(tester), 1);
 
     // A 3 taps/s rhythm passes (the lock ran out at 250 ms).
     advance(233); // 333 ms after the first tap
     await tester.tap(find.text('Log set 2'));
     await tester.pumpAndSettle();
-    expect(find.text('2 of 3 sets logged'), findsOneWidget);
+    expect(_loggedCount(tester), 2);
 
     advance(333);
     await tester.tap(find.text('Log set 3'));
@@ -105,12 +106,10 @@ void main() {
       find.descendant(of: save, matching: find.byIcon(Icons.check)),
       findsOneWidget,
     );
-    expect(
-      tester
-          .widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator))
-          .value,
-      1.0,
-    );
+    // Every segment of the progress line is filled.
+    final dock = tester.widget<LoggerDock>(find.byType(LoggerDock));
+    expect(dock.segments.expand((e) => e), everyElement(isTrue));
+    expect(dock.logged, dock.total);
 
     // 250 ms is not enough for Save log; 500 ms is.
     advance(300);
@@ -159,7 +158,7 @@ void main() {
     await tester.tap(keep);
     await tester.pumpAndSettle();
     expect(find.text('Discard this log?'), findsNothing);
-    expect(find.text('1 of 3 sets logged'), findsOneWidget);
+    expect(_loggedCount(tester), 1);
 
     // Tapping outside the dialog counts as Keep logging.
     await tester.tap(find.byType(BackButton));
@@ -167,7 +166,7 @@ void main() {
     await tester.tapAt(const Offset(5, 5));
     await tester.pumpAndSettle();
     expect(find.text('Discard this log?'), findsNothing);
-    expect(find.text('1 of 3 sets logged'), findsOneWidget);
+    expect(_loggedCount(tester), 1);
 
     // Discard leaves.
     await tester.tap(find.byType(BackButton));
@@ -190,3 +189,7 @@ void main() {
     expect(logCubit.savedLogs!.single.sets, hasLength(3));
   });
 }
+
+/// How many sets the dock counts as logged (it has no text counter).
+int _loggedCount(WidgetTester tester) =>
+    tester.widget<LoggerDock>(find.byType(LoggerDock)).logged;

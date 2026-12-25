@@ -160,17 +160,53 @@ abstract class AppLocalizations {
   /// **'Date'**
   String get dateLabel;
 
-  /// No description provided for @removeSet.
+  /// No description provided for @addSetButton.
   ///
   /// In en, this message translates to:
-  /// **'Remove set'**
-  String get removeSet;
+  /// **'+ Set'**
+  String get addSetButton;
 
-  /// No description provided for @addSet.
+  /// No description provided for @addSetTo.
   ///
   /// In en, this message translates to:
-  /// **'Add set'**
-  String get addSet;
+  /// **'Add set to {exercise}'**
+  String addSetTo(String exercise);
+
+  /// No description provided for @setAddedTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Set {n} added to {exercise}'**
+  String setAddedTo(int n, String exercise);
+
+  /// No description provided for @removeSetN.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove set {n}'**
+  String removeSetN(int n);
+
+  /// No description provided for @setRemovedFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Set {n} removed from {exercise}'**
+  String setRemovedFrom(int n, String exercise);
+
+  /// No description provided for @undoAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undoAction;
+
+  /// No description provided for @kgUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'kg'**
+  String get kgUnit;
+
+  /// No description provided for @repsUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'reps'**
+  String get repsUnit;
 
   /// No description provided for @save.
   ///

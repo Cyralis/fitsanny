@@ -51,10 +51,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dateLabel => 'Date';
 
   @override
-  String get removeSet => 'Remove set';
+  String get addSetButton => '+ Set';
 
   @override
-  String get addSet => 'Add set';
+  String addSetTo(String exercise) {
+    return 'Add set to $exercise';
+  }
+
+  @override
+  String setAddedTo(int n, String exercise) {
+    return 'Set $n added to $exercise';
+  }
+
+  @override
+  String removeSetN(int n) {
+    return 'Remove set $n';
+  }
+
+  @override
+  String setRemovedFrom(int n, String exercise) {
+    return 'Set $n removed from $exercise';
+  }
+
+  @override
+  String get undoAction => 'Undo';
+
+  @override
+  String get kgUnit => 'kg';
+
+  @override
+  String get repsUnit => 'reps';
 
   @override
   String get save => 'Save';

@@ -5,6 +5,7 @@ import 'package:fitsanny/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_form_builder/flutter_form_builder.dart';
+import 'package:intl/intl.dart';
 
 class FormStepper extends StatefulWidget {
   final String name;
@@ -21,6 +22,13 @@ class FormStepper extends StatefulWidget {
   /// Turn off where a table head names the column; [label] is still spoken.
   final bool showLabel;
 
+  /// Style of the value. Set: the value shrinks to fit instead of being cut.
+  final TextStyle? numeralStyle;
+
+  /// Where an invalid value says so. False: the field only turns red and the
+  /// caller shows the sentence elsewhere, so the layout does not move.
+  final bool inlineError;
+
   /// Called with the new value when the user types or taps +/-; null while
   /// the typed text is not a valid number. Not called when the field is set
   /// from outside (see [FormFieldState.didChange]).
@@ -35,6 +43,8 @@ class FormStepper extends StatefulWidget {
     this.showStepperButtons = true,
     this.errorText,
     this.showLabel = true,
+    this.numeralStyle,
+    this.inlineError = true,
     this.onUserChanged,
     super.key,
   });
@@ -47,6 +57,9 @@ class _FormStepperState extends State<FormStepper> {
   late TextEditingController _controller;
   late num _currentValue;
 
+  /// "," in it and de, "." in en. Typing either is read the same.
+  String _decimalSep = '.';
+
   @override
   void initState() {
     super.initState();
@@ -54,10 +67,23 @@ class _FormStepperState extends State<FormStepper> {
     _controller = TextEditingController(text: _formatValue(_currentValue));
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final sep = NumberFormat.decimalPattern(
+      Localizations.localeOf(context).toString(),
+    ).symbols.DECIMAL_SEP;
+    if (sep != _decimalSep) {
+      _decimalSep = sep;
+      _controller.text = _formatValue(_currentValue);
+    }
+  }
+
   String _formatValue(num value) {
-    return widget.isInteger || value == value.truncate()
+    final text = widget.isInteger || value == value.truncate()
         ? value.toInt().toString()
         : value.toStringAsFixed(1);
+    return text.replaceAll('.', _decimalSep);
   }
 
   @override
@@ -174,7 +200,9 @@ class _FormStepperState extends State<FormStepper> {
   }
 
   void _onChanged(String value, FormFieldState<num> field) {
-    final val = widget.isInteger ? int.tryParse(value) : double.tryParse(value);
+    final val = widget.isInteger
+        ? int.tryParse(value)
+        : double.tryParse(value.replaceAll(',', '.'));
     final validValue = val != null && val >= widget.minValue ? val : null;
     if (validValue != null) _currentValue = validValue;
     field.didChange(validValue);
@@ -192,21 +220,30 @@ class _FormStepperState extends State<FormStepper> {
           ? widget.errorText ?? l10n.invalidNumber
           : null,
       builder: (field) {
-        final input = TextField(
+        final baseStyle =
+            widget.numeralStyle ??
+            Theme.of(context).textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w600,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            );
+        Widget textField(TextStyle? style) => TextField(
           controller: _controller,
           onTap: _selectAll,
           textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w600,
-            fontFeatures: const [FontFeature.tabularFigures()],
-          ),
+          style: style,
           inputFormatters: [
             if (widget.isInteger)
               FilteringTextInputFormatter.digitsOnly
             else ...[
-              // Italian and German number pads only have a comma.
-              FilteringTextInputFormatter.deny(',', replacementString: '.'),
-              FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,1}')),
+              // Italian and German number pads only have a comma; either
+              // separator is typed, the locale's one is shown.
+              FilteringTextInputFormatter.deny(
+                RegExp(r'[.,]'),
+                replacementString: _decimalSep,
+              ),
+              FilteringTextInputFormatter.allow(
+                RegExp('^\\d*${RegExp.escape(_decimalSep)}?\\d{0,1}'),
+              ),
             ],
           ],
           keyboardType: TextInputType.numberWithOptions(
@@ -215,7 +252,15 @@ class _FormStepperState extends State<FormStepper> {
           ),
           decoration: InputDecoration(
             contentPadding: const EdgeInsets.symmetric(vertical: 12),
-            errorText: field.errorText,
+            errorText: widget.inlineError ? field.errorText : null,
+            // Without a line under the field the border says which one is
+            // wrong, until the value is valid again.
+            enabledBorder: !widget.inlineError && _refused(field)
+                ? Theme.of(context).inputDecorationTheme.errorBorder
+                : null,
+            focusedBorder: !widget.inlineError && _refused(field)
+                ? Theme.of(context).inputDecorationTheme.focusedErrorBorder
+                : null,
             errorMaxLines: 2,
             prefixIconConstraints: const BoxConstraints(),
             suffixIconConstraints: const BoxConstraints(),
@@ -234,6 +279,16 @@ class _FormStepperState extends State<FormStepper> {
             FocusScope.of(context).unfocus();
           },
         );
+        // The value scales down to the room it has, never up.
+        final input = widget.numeralStyle == null
+            ? textField(baseStyle)
+            : LayoutBuilder(
+                builder: (context, constraints) => ListenableBuilder(
+                  listenable: _controller,
+                  builder: (context, _) =>
+                      textField(_fitted(baseStyle!, constraints.maxWidth)),
+                ),
+              );
         // Swiping up or down changes the value with no hold gesture.
         final adjustable = widget.showStepperButtons
             ? Semantics(
@@ -250,6 +305,25 @@ class _FormStepperState extends State<FormStepper> {
             : Semantics(label: widget.label, child: adjustable);
       },
     );
+  }
+
+  /// The last check refused the value and it has not been changed since.
+  bool _refused(FormFieldState<num> field) =>
+      field.hasError && field.value == null;
+
+  /// [style], smaller when the value is wider than the room between the two
+  /// buttons.
+  TextStyle _fitted(TextStyle style, double maxWidth) {
+    final room = maxWidth - 2 * 40 - 8;
+    final painter = TextPainter(
+      text: TextSpan(text: _controller.text, style: style),
+      textDirection: Directionality.of(context),
+      maxLines: 1,
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    if (width <= room || width == 0 || room <= 0) return style;
+    return style.copyWith(fontSize: style.fontSize! * room / width);
   }
 
   Widget _buildButton(

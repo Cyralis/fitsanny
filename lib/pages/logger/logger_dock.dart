@@ -19,6 +19,8 @@ class LoggerDockSet {
     required this.onRepsChanged,
     required this.onLog,
     required this.onUnlog,
+    this.onRemove,
+    this.invalid = false,
   });
 
   /// Names the form fields and tells one set's steppers from another's.
@@ -35,6 +37,13 @@ class LoggerDockSet {
   final ValueChanged<num?> onRepsChanged;
   final VoidCallback onLog;
   final VoidCallback onUnlog;
+
+  /// Takes this set out of the log. Null where it may not: a logged set, or
+  /// the only set of its exercise.
+  final VoidCallback? onRemove;
+
+  /// A value is missing or below its minimum; the title row says so.
+  final bool invalid;
 }
 
 /// Fixed at the bottom of the log screen: the steppers of the selected set and
@@ -66,6 +75,14 @@ class LoggerDock extends StatelessWidget {
   /// What a screen reader says after a set is logged (a live region).
   final String? announcement;
 
+  /// 24 / 700; the stepper scales it down when a value does not fit.
+  static TextStyle _numerals(ThemeData theme) =>
+      theme.textTheme.titleLarge!.copyWith(
+        fontSize: 24,
+        fontWeight: FontWeight.w700,
+        fontFeatures: const [FontFeature.tabularFigures()],
+      );
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -88,7 +105,7 @@ class LoggerDock extends StatelessWidget {
                 // not on this screen.
                 padding: const EdgeInsets.fromLTRB(
                   AppSpacing.md,
-                  12,
+                  4,
                   AppSpacing.md,
                   12,
                 ),
@@ -114,6 +131,8 @@ class LoggerDock extends StatelessWidget {
                               name: 'kgs_${set.fieldKey}',
                               label: l10n.kgsLabel,
                               initialValue: set.kgs,
+                              numeralStyle: _numerals(theme),
+                              inlineError: false,
                               onUserChanged: set.onKgsChanged,
                             ),
                           ),
@@ -124,6 +143,8 @@ class LoggerDock extends StatelessWidget {
                               label: l10n.repsLabel,
                               initialValue: set.reps,
                               isInteger: true,
+                              numeralStyle: _numerals(theme),
+                              inlineError: false,
                               onUserChanged: set.onRepsChanged,
                             ),
                           ),
@@ -304,7 +325,9 @@ class _Title extends StatelessWidget {
       fontWeight: FontWeight.w600,
     );
     return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 32),
+      // 48 dp, so the action in the right slot has its full touch target and
+      // the dock keeps its height whatever the slot shows.
+      constraints: const BoxConstraints(minHeight: 48),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         spacing: AppSpacing.sm,
@@ -323,8 +346,9 @@ class _Title extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          // The caption takes the place of the action for a moment; it fades
-          // in over 120 ms and out over 150 ms.
+          // One slot, 48 dp tall. Priority: the error pill, then the caption of
+          // the carry (a few seconds), then the action. It fades in over
+          // 120 ms and out over 150 ms.
           ConstrainedBox(
             constraints: BoxConstraints(
               maxWidth: MediaQuery.sizeOf(context).width / 2,
@@ -332,7 +356,33 @@ class _Title extends StatelessWidget {
             child: AnimatedSwitcher(
               duration: Duration(milliseconds: reduced ? 100 : 120),
               reverseDuration: Duration(milliseconds: reduced ? 100 : 150),
-              child: caption != null && set != null
+              child: set != null && set.invalid
+                  ? Semantics(
+                      key: const ValueKey('pill'),
+                      liveRegion: true,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.errorContainer,
+                          borderRadius: BorderRadius.circular(AppRadius.lg),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.sm,
+                            vertical: AppSpacing.xs,
+                          ),
+                          child: Text(
+                            l10n.invalidNumber,
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: theme.colorScheme.onErrorContainer,
+                              fontWeight: FontWeight.w600,
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ),
+                    )
+                  : caption != null && set != null
                   // The live announcement says it; do not read it twice.
                   ? ExcludeSemantics(
                       key: ValueKey(caption),
@@ -349,8 +399,16 @@ class _Title extends StatelessWidget {
                   : set != null && set.logged
                   ? TextButton(
                       key: const ValueKey('unlog'),
+                      style: _actionStyle(),
                       onPressed: set.onUnlog,
                       child: Text(l10n.markSetNotLogged),
+                    )
+                  : set?.onRemove != null
+                  ? TextButton(
+                      key: const ValueKey('remove'),
+                      style: _actionStyle(color: theme.colorScheme.error),
+                      onPressed: set!.onRemove,
+                      child: Text(l10n.removeSetN(set.number)),
                     )
                   : const SizedBox.shrink(key: ValueKey('none')),
             ),
@@ -359,4 +417,10 @@ class _Title extends StatelessWidget {
       ),
     );
   }
+
+  /// 48 dp tall and at least 64 wide: the title row is as tall.
+  static ButtonStyle _actionStyle({Color? color}) => TextButton.styleFrom(
+    minimumSize: const Size(64, 48),
+    foregroundColor: color,
+  );
 }

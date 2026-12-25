@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:core';
 import 'dart:core' as core;
 import 'dart:math' as math;
@@ -86,6 +87,13 @@ class _LoggerDetailsState extends State<LoggerDetails> {
   String? _caption;
   String? _announcement;
   Timer? _beatTimer;
+
+  /// The set whose value was refused by Log set or Save; the dock says so
+  /// in its title row until the set changes.
+  String? _invalidKey;
+
+  /// The dock, to put a snackbar above it.
+  final GlobalKey _dockBox = GlobalKey();
 
   @override
   void initState() {
@@ -266,6 +274,7 @@ class _LoggerDetailsState extends State<LoggerDetails> {
     setState(() {
       _selected = key;
       _caption = null;
+      _invalidKey = null;
     });
     _reveal(key);
   }
@@ -406,6 +415,8 @@ class _LoggerDetailsState extends State<LoggerDetails> {
         _announcement = null;
       });
     });
+    // Undo would delete what was just logged.
+    if (_undoAddKey == key) _hideUndo();
     // Save log takes the place of the Log set that was just tapped.
     _lockFor(keys.every(_logged.contains) ? 500 : 250);
     _reveal(_dockKey(keys));
@@ -433,6 +444,7 @@ class _LoggerDetailsState extends State<LoggerDetails> {
     _touched.add('${field}_${_key(exerciseId, index)}');
     // Still typing: nothing valid to keep or carry yet.
     if (value == null) return;
+    _invalidKey = null;
     final indexByKey = _indexByKey();
     final sets = [...log!.sets];
     void write(String key) {
@@ -462,12 +474,10 @@ class _LoggerDetailsState extends State<LoggerDetails> {
     setState(() => log = log!.copyWith(sets: sets));
   }
 
+  /// The dock names the problem in its title row; nothing else moves.
   void _showInvalidNumber() {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(AppLocalizations.of(context)!.invalidNumber)),
-      );
+    final key = _dockKey(_keysOf(log!.sets));
+    setState(() => _invalidKey = key);
   }
 
   void _save() {
@@ -543,38 +553,169 @@ class _LoggerDetailsState extends State<LoggerDetails> {
     if (discard == true && mounted) Navigator.pop(context);
   }
 
-  void _removeLastSet(int exerciseId, int count) {
-    final index = log!.sets.lastIndexWhere((s) => s.exerciseId == exerciseId);
-    if (index < 0) return;
-    final removed = _key(exerciseId, count - 1);
+  /// The set Undo of the snackbar on screen adds, if it is an add.
+  String? _undoAddKey;
+
+  void _hideUndo() {
+    _undoAddKey = null;
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+  }
+
+  /// A snackbar with Undo for 5 s, above the dock and never over Log set.
+  void _showUndo(String message, VoidCallback onUndo) {
+    final dock = (_dockBox.currentContext?.findRenderObject() as RenderBox?)
+        ?.size
+        .height;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 5),
+          margin: EdgeInsets.fromLTRB(
+            AppSpacing.md,
+            0,
+            AppSpacing.md,
+            (dock ?? 0) + AppSpacing.sm,
+          ),
+          action: SnackBarAction(
+            label: AppLocalizations.of(context)!.undoAction,
+            onPressed: onUndo,
+          ),
+        ),
+      );
+  }
+
+  /// Does [key] belong to [exerciseId]? Keys are `<id>_<n>`, or
+  /// `kgs_<id>_<n>` and `reps_<id>_<n>` for hand-made changes.
+  static bool _ofExercise(String key, int exerciseId) {
+    final owner = key.substring(0, key.lastIndexOf('_'));
+    return owner == '$exerciseId' || owner.endsWith('_$exerciseId');
+  }
+
+  /// Keeps the keys of the sets from [from] on (selection, logged, touched)
+  /// with their sets when one is taken out ([delta] -1) or put back (+1).
+  void _shiftKeys(int exerciseId, int from, int delta) {
+    String shift(String key) {
+      if (!_ofExercise(key, exerciseId)) return key;
+      final cut = key.lastIndexOf('_');
+      final index = int.parse(key.substring(cut + 1));
+      return index < from ? key : '${key.substring(0, cut)}_${index + delta}';
+    }
+
+    final logged = _logged.map(shift).toList();
+    final touched = _touched.map(shift).toList();
+    _logged
+      ..clear()
+      ..addAll(logged);
+    _touched
+      ..clear()
+      ..addAll(touched);
+    if (_selected != null) _selected = shift(_selected!);
+    if (_invalidKey != null) _invalidKey = shift(_invalidKey!);
+    // What the carry wrote is told by set key, and the keys just moved: drop
+    // it rather than name the wrong sets in the next caption.
+    _carried.removeWhere((key, _) => _ofExercise(key, exerciseId));
+    _carriedFrom.removeWhere((key, _) => _ofExercise(key, exerciseId));
+  }
+
+  /// Where set [index] of an exercise sits in `log.sets`; the end of the
+  /// exercise when [index] is its set count.
+  int _position(int exerciseId, int index) {
+    final at = <int>[
+      for (var i = 0; i < log!.sets.length; i++)
+        if (log!.sets[i].exerciseId == exerciseId) i,
+    ];
+    return index < at.length ? at[index] : at.last + 1;
+  }
+
+  /// Takes set [index] of an exercise out and returns what Undo needs.
+  /// The sets after it move up: their keys follow.
+  ({Set set, bool touchedKgs, bool touchedReps}) _dropSet(
+    int exerciseId,
+    int index,
+  ) {
+    final key = _key(exerciseId, index);
+    final position = _position(exerciseId, index);
+    final removed = log!.sets[position];
+    final touchedKgs = _touched.contains('kgs_$key');
+    final touchedReps = _touched.contains('reps_$key');
     setState(() {
-      log!.sets.removeAt(index);
-      _logged.remove(removed);
+      log = log!.copyWith(sets: [...log!.sets]..removeAt(position));
+      _logged.remove(key);
       _touched
-        ..remove('kgs_$removed')
-        ..remove('reps_$removed');
+        ..remove('kgs_$key')
+        ..remove('reps_$key');
+      if (_selected == key) _selected = null;
+      _shiftKeys(exerciseId, index + 1, -1);
+    });
+    return (set: removed, touchedKgs: touchedKgs, touchedReps: touchedReps);
+  }
+
+  /// Puts a set back where it was, with the values it had.
+  void _restoreSet(
+    int exerciseId,
+    int index,
+    ({Set set, bool touchedKgs, bool touchedReps}) dropped,
+  ) {
+    final position = _position(exerciseId, index);
+    setState(() {
+      _shiftKeys(exerciseId, index, 1);
+      log = log!.copyWith(sets: [...log!.sets]..insert(position, dropped.set));
+      final key = _key(exerciseId, index);
+      if (dropped.touchedKgs) _touched.add('kgs_$key');
+      if (dropped.touchedReps) _touched.add('reps_$key');
     });
   }
 
-  void _addSet(int exerciseId, Training training) {
-    final exercise = training.exercises.firstWhereOrNull(
+  void _removeSet(int exerciseId, int index, String exerciseName) {
+    final dropped = _dropSet(exerciseId, index);
+    _undoAddKey = null;
+    _showUndo(
+      AppLocalizations.of(context)!.setRemovedFrom(index + 1, exerciseName),
+      () {
+        if (mounted) _restoreSet(exerciseId, index, dropped);
+      },
+    );
+  }
+
+  void _addSet(int exerciseId, Training? training, String exerciseName) {
+    final exercise = training?.exercises.firstWhereOrNull(
       (e) => e.id == exerciseId,
     );
     final lastSet = log!.sets.lastWhereOrNull(
       (s) => s.exerciseId == exerciseId,
     );
+    final index = _setCount(exerciseId);
+    final key = _key(exerciseId, index);
+    final position = _position(exerciseId, index);
+    // Copies the last set; the dock stays where it was.
     setState(() {
       log = log!.copyWith(
         sets: [
-          ...log!.sets,
+          ...log!.sets.take(position),
           Set(
             exerciseId: exerciseId,
             reps: lastSet?.reps ?? exercise?.reps ?? 0,
             kgs: lastSet?.kgs ?? exercise?.kgs ?? 0,
           ),
+          ...log!.sets.skip(position),
         ],
       );
     });
+    _showUndo(
+      AppLocalizations.of(context)!.setAddedTo(index + 1, exerciseName),
+      () {
+        // Once logged, Undo would delete logged data.
+        if (mounted &&
+            !_logged.contains(key) &&
+            _setCount(exerciseId) > index) {
+          _dropSet(exerciseId, index);
+        }
+      },
+    );
+    _undoAddKey = key;
   }
 
   @override
@@ -651,6 +792,14 @@ class _LoggerDetailsState extends State<LoggerDetails> {
                   _logged.remove(key);
                   _caption = null;
                 }),
+                invalid: _invalidKey == key,
+                onRemove: !_logged.contains(key) && sets.length >= 2
+                    ? () => _removeSet(
+                        exerciseId,
+                        setIndex,
+                        exerciseName(exerciseId),
+                      )
+                    : null,
               );
             }
             rows.add(
@@ -679,43 +828,43 @@ class _LoggerDetailsState extends State<LoggerDetails> {
                   mainAxisSize: MainAxisSize.min,
                   spacing: AppSpacing.sm,
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.sm,
-                      ),
-                      child: Text(
-                        exerciseName(exerciseId),
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.only(left: AppSpacing.sm),
+                            child: Text(
+                              exerciseName(exerciseId),
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
                         ),
-                      ),
+                        Semantics(
+                          button: true,
+                          label: l10n.addSetTo(exerciseName(exerciseId)),
+                          excludeSemantics: true,
+                          onTap: () => _addSet(
+                            exerciseId,
+                            training,
+                            exerciseName(exerciseId),
+                          ),
+                          child: TextButton(
+                            style: TextButton.styleFrom(
+                              minimumSize: const Size(64, 48),
+                            ),
+                            onPressed: () => _addSet(
+                              exerciseId,
+                              training,
+                              exerciseName(exerciseId),
+                            ),
+                            child: Text(l10n.addSetButton),
+                          ),
+                        ),
+                      ],
                     ),
                     ...rows,
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.sm,
-                      ),
-                      child: Row(
-                        spacing: AppSpacing.sm,
-                        children: [
-                          Expanded(
-                            child: OutlinedButton(
-                              onPressed: () =>
-                                  _removeLastSet(exerciseId, sets.length),
-                              child: Text(l10n.removeSet),
-                            ),
-                          ),
-                          Expanded(
-                            child: OutlinedButton(
-                              onPressed: training == null
-                                  ? null
-                                  : () => _addSet(exerciseId, training),
-                              child: Text(l10n.addSet),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
                   ],
                 ),
               ),
@@ -777,6 +926,7 @@ class _LoggerDetailsState extends State<LoggerDetails> {
                         ),
                       ),
                       LoggerDock(
+                        key: _dockBox,
                         logged: loggedCount,
                         total: keys.length,
                         segments: [
