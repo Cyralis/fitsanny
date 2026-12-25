@@ -205,5 +205,10 @@
   "allExercises": "Alle Übungen",
   "createExercise": "Übung erstellen",
   "lastTimeReps": "Letztes Mal {reps} Wdh. · {date}",
-  "lastTimeSet": "Letztes Mal {kgs} kg × {reps} Wdh. · {date}"
+  "lastTimeSet": "Letztes Mal {kgs} kg × {reps} Wdh. · {date}",
+  "logSetN": "Satz {n} erfassen",
+  "updateSetN": "Satz {n} aktualisieren",
+  "allSetsLogged": "Alle {total} Sätze erfasst",
+  "saveLog": "Protokoll speichern",
+  "dockSetTitle": "{exercise} · Satz {index} von {total}"
 }

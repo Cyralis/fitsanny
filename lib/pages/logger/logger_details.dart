@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:core';
 import 'dart:core' as core;
 import 'dart:math' as math;
@@ -12,6 +13,7 @@ import 'package:fitsanny/model/set.dart';
 import 'package:fitsanny/model/training.dart';
 import 'package:fitsanny/pages/logger/add_exercise_page.dart';
 import 'package:fitsanny/pages/logger/logger_cubit.dart';
+import 'package:fitsanny/pages/logger/logger_dock.dart';
 import 'package:fitsanny/pages/logger/logger_set_row.dart';
 import 'package:fitsanny/theme.dart';
 import 'package:flutter/material.dart';
@@ -20,6 +22,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_form_builder/flutter_form_builder.dart';
 import 'package:intl/intl.dart';
 
+/// A full-screen page: no bottom bar while a log is open. The set values live
+/// in [log]; the dock edits one set at a time and writes through to it.
 class LoggerDetails extends StatefulWidget {
   final Log? logToEdit;
   const LoggerDetails({super.key, this.logToEdit});
@@ -36,9 +40,20 @@ class _LoggerDetailsState extends State<LoggerDetails> {
   /// A save is in flight; a second tap must not store the log twice.
   bool _saving = false;
 
+  /// Save log sits where the last Log set was: a double tap must not save.
+  bool _saveLocked = false;
+  Timer? _saveLock;
+
   /// Sets Sanny confirmed, as `<exerciseId>_<index>`. Progress only: saving
   /// keeps every set on screen.
   final core.Set<String> _logged = {};
+
+  /// The set the dock edits, as `<exerciseId>_<index>`. Null: the first set
+  /// that is not logged yet.
+  String? _selected;
+
+  /// Rows, to scroll the set the dock opens on into view.
+  final Map<String, GlobalKey> _rowKeys = {};
 
   /// Names of exercises that are not in the training, by exercise id.
   final Map<int, String> _extraNames = {};
@@ -64,6 +79,12 @@ class _LoggerDetailsState extends State<LoggerDetails> {
     }
   }
 
+  @override
+  void dispose() {
+    _saveLock?.cancel();
+    super.dispose();
+  }
+
   static String _key(int exerciseId, int index) => '${exerciseId}_$index';
 
   /// Set keys in the order they are shown: exercise by exercise.
@@ -71,6 +92,19 @@ class _LoggerDetailsState extends State<LoggerDetails> {
     for (final entry in groupBy<Set, int>(sets, (s) => s.exerciseId).entries)
       for (var i = 0; i < entry.value.length; i++) _key(entry.key, i),
   ];
+
+  /// Where each set key sits in `log.sets`.
+  Map<String, int> _indexByKey() {
+    final counts = <int, int>{};
+    final result = <String, int>{};
+    for (var i = 0; i < log!.sets.length; i++) {
+      final exerciseId = log!.sets[i].exerciseId;
+      final n = counts[exerciseId] ?? 0;
+      counts[exerciseId] = n + 1;
+      result[_key(exerciseId, n)] = i;
+    }
+    return result;
+  }
 
   Future<void> _loadExtraNames(Iterable<int> exerciseIds) async {
     final names = await context.read<LogCubit>().getExerciseNamesForExerciseIds(
@@ -175,26 +209,63 @@ class _LoggerDetailsState extends State<LoggerDetails> {
     });
   }
 
-  /// Confirms the first set that is not logged yet, if its values are valid.
-  void _logNextSet() {
-    final formState = _formKey.currentState;
-    if (formState == null || log == null) return;
-    final next = _keysOf(
-      log!.sets,
-    ).firstWhereOrNull((k) => !_logged.contains(k));
-    if (next == null) return;
+  /// The set the dock edits: the one tapped, else the first one not logged.
+  String? _dockKey(List<String> keys) =>
+      _selected != null && keys.contains(_selected)
+      ? _selected
+      : keys.firstWhereOrNull((k) => !_logged.contains(k));
+
+  /// Scrolls a row into view once the list has been laid out again.
+  void _reveal(String? key) {
+    if (key == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final rowContext = _rowKeys[key]?.currentContext;
+      if (!mounted || rowContext == null) return;
+      Scrollable.ensureVisible(
+        rowContext,
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 160),
+        curve: Curves.easeOut,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      );
+    });
+  }
+
+  void _select(String key) {
+    setState(() => _selected = key);
+    _reveal(key);
+  }
+
+  /// Confirms the set the dock shows, if its values are valid.
+  void _logSet(String key) {
+    final fields = _formKey.currentState?.fields;
+    if (fields == null || log == null) return;
     HapticFeedback.mediumImpact();
-    final weight = formState.fields['kgs_$next'];
-    final reps = formState.fields['reps_$next'];
     // Validate both, so both show their error.
-    final valid = [weight?.validate() ?? true, reps?.validate() ?? true];
+    final valid = [
+      fields['kgs_$key']?.validate() ?? true,
+      fields['reps_$key']?.validate() ?? true,
+    ];
     if (valid.contains(false)) {
       _showInvalidNumber();
       return;
     }
-    setState(() => _logged.add(next));
-    // The last set is logged: that tap saves the log too.
-    if (_keysOf(log!.sets).every(_logged.contains)) _save();
+    setState(() {
+      _logged.add(key);
+      _selected = null;
+    });
+    final keys = _keysOf(log!.sets);
+    // Save log takes the place of the Log set that was just tapped.
+    if (keys.every(_logged.contains)) {
+      _saveLocked = true;
+      _saveLock?.cancel();
+      _saveLock = Timer(
+        const Duration(milliseconds: 500),
+        () => _saveLocked = false,
+      );
+    }
+    _reveal(_dockKey(keys));
   }
 
   /// A set the user has changed by hand, as `kgs_<key>` or `reps_<key>`.
@@ -205,19 +276,29 @@ class _LoggerDetailsState extends State<LoggerDetails> {
   int _setCount(int exerciseId) =>
       log!.sets.where((s) => s.exerciseId == exerciseId).length;
 
-  /// A change on one set applies to the later sets of the same exercise that
-  /// are neither logged nor changed by hand. Saved values stay as they are.
-  void _carryForward(int exerciseId, int index, String field, num? value) {
+  /// The dock changed a set. The value is kept on the set, and applies to the
+  /// later sets of the same exercise that are neither logged nor changed by
+  /// hand. Logged values stay as they are.
+  void _setChanged(int exerciseId, int index, String field, num? value) {
     _touched.add('${field}_${_key(exerciseId, index)}');
-    // Still typing: nothing valid to carry yet.
+    // Still typing: nothing valid to keep or carry yet.
     if (value == null) return;
-    final fields = _formKey.currentState?.fields;
-    if (fields == null) return;
+    final indexByKey = _indexByKey();
+    final sets = [...log!.sets];
+    void write(String key) {
+      final i = indexByKey[key]!;
+      sets[i] = field == 'kgs'
+          ? sets[i].copyWith(kgs: value.toDouble())
+          : sets[i].copyWith(reps: value.toInt());
+    }
+
+    write(_key(exerciseId, index));
     for (var next = index + 1; next < _setCount(exerciseId); next++) {
       final key = _key(exerciseId, next);
       if (_logged.contains(key) || _touched.contains('${field}_$key')) continue;
-      fields['${field}_$key']?.didChange(value);
+      write(key);
     }
+    setState(() => log = log!.copyWith(sets: sets));
   }
 
   void _showInvalidNumber() {
@@ -232,345 +313,273 @@ class _LoggerDetailsState extends State<LoggerDetails> {
     if (_saving) return;
     HapticFeedback.mediumImpact();
     final formState = _formKey.currentState;
+    // Only the dock and the date are fields; every other set is valid.
     if (formState == null || !formState.saveAndValidate()) {
-      // Field errors are shown inline; the snackbar covers
-      // sets scrolled out of view.
       _showInvalidNumber();
       return;
     }
-    final temp = <String, Map<String, dynamic>>{};
+    if (log == null) return;
 
-    for (final entry in formState.fields.entries) {
-      final match = RegExp(r'^(kgs|reps)_(-?\d+)_(\d+)$').firstMatch(entry.key);
-      if (match == null) continue;
+    // Exercise by exercise, as shown.
+    final sets = [
+      for (final group in groupBy<Set, int>(
+        log!.sets,
+        (s) => s.exerciseId,
+      ).values)
+        for (final set in group)
+          Set(exerciseId: set.exerciseId, kgs: set.kgs, reps: set.reps),
+    ];
 
-      final fieldType = match.group(1)!; // 'kgs' or 'reps'
-      final exerciseId = match.group(2)!;
-      final setIndex = match.group(3)!;
+    _saving = true;
+    final date = formState.fields['date']?.value;
+    final updatedLog = log!.copyWith(sets: sets, createdAt: date);
 
-      final key = '${exerciseId}_$setIndex';
-
-      temp.putIfAbsent(
-        key,
-        () => {'exerciseId': int.parse(exerciseId), 'kgs': null, 'reps': null},
+    if (widget.logToEdit != null) {
+      context.read<LogCubit>().updateLog(
+        updatedLog,
+        onComplete: _handleSaveComplete,
       );
-
-      temp[key]![fieldType] = entry.value.value;
+    } else {
+      context.read<LogCubit>().addLogs([
+        updatedLog,
+      ], onComplete: _handleSaveComplete);
     }
+  }
 
-    // Validated above: every stepper holds a non-null value.
-    final sets = temp.values.map((m) {
-      return Set(
-        exerciseId: m['exerciseId'] as int,
-        kgs: (m['kgs'] as num).toDouble(),
-        reps: (m['reps'] as num).toInt(),
+  /// Save log, unless it was tapped as the last set was being logged.
+  void _saveFromDock() {
+    if (!_saveLocked) _save();
+  }
+
+  void _removeLastSet(int exerciseId, int count) {
+    final index = log!.sets.lastIndexWhere((s) => s.exerciseId == exerciseId);
+    if (index < 0) return;
+    final removed = _key(exerciseId, count - 1);
+    setState(() {
+      log!.sets.removeAt(index);
+      _logged.remove(removed);
+      _touched
+        ..remove('kgs_$removed')
+        ..remove('reps_$removed');
+    });
+  }
+
+  void _addSet(int exerciseId, Training training) {
+    final exercise = training.exercises.firstWhereOrNull(
+      (e) => e.id == exerciseId,
+    );
+    final lastSet = log!.sets.lastWhereOrNull(
+      (s) => s.exerciseId == exerciseId,
+    );
+    setState(() {
+      log = log!.copyWith(
+        sets: [
+          ...log!.sets,
+          Set(
+            exerciseId: exerciseId,
+            reps: lastSet?.reps ?? exercise?.reps ?? 0,
+            kgs: lastSet?.kgs ?? exercise?.kgs ?? 0,
+          ),
+        ],
       );
-    }).toList();
-
-    if (log != null) {
-      _saving = true;
-      final date = formState.fields['date']?.value;
-      final updatedLog = log!.copyWith(sets: sets, createdAt: date);
-
-      if (widget.logToEdit != null) {
-        context.read<LogCubit>().updateLog(
-          updatedLog,
-          onComplete: _handleSaveComplete,
-        );
-      } else {
-        context.read<LogCubit>().addLogs([
-          updatedLog,
-        ], onComplete: _handleSaveComplete);
-      }
-    }
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     if (isLoading || log == null) {
-      return const Center(child: CircularProgressIndicator());
+      return Scaffold(
+        appBar: AppBar(),
+        body: const Center(child: CircularProgressIndicator()),
+      );
     }
 
-    final Map<int, List<Set>> setsGroupedByExerciseId = groupBy<Set, int>(
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final setsGroupedByExerciseId = groupBy<Set, int>(
       log!.sets,
       (Set set) => set.exerciseId,
     );
     final keys = _keysOf(log!.sets);
     final loggedCount = keys.where(_logged.contains).length;
-    final currentKey = keys.firstWhereOrNull((k) => !_logged.contains(k));
+    final allLogged = loggedCount == keys.length;
+    final nextKey = keys.firstWhereOrNull((k) => !_logged.contains(k));
+    final dockKey = _dockKey(keys);
 
-    final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.md),
-      child: BlocBuilder<LoggerCubit, LoggerState>(
-        builder: (context, loggerState) {
-          return FormBuilder(
-            key: _formKey,
-            // A set that is removed and added again starts from what it shows.
-            clearValueOnUnregister: true,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (loggerState is ChosenTraining &&
-                    loggerState.training != null &&
-                    loggerState.training!.id == log!.trainingId)
-                  Expanded(
-                    // Not a lazy list: saving reads every set from its field.
-                    child: SingleChildScrollView(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        spacing: AppSpacing.md,
+    return BlocBuilder<LoggerCubit, LoggerState>(
+      builder: (context, loggerState) {
+        final training =
+            loggerState is ChosenTraining &&
+                loggerState.training != null &&
+                loggerState.training!.id == log!.trainingId
+            ? loggerState.training!
+            : null;
+        String exerciseName(int exerciseId) =>
+            training?.exercises
+                .firstWhereOrNull((e) => e.id == exerciseId)
+                ?.exerciseName ??
+            _extraNames[exerciseId] ??
+            l10n.unknownExercise;
+
+        LoggerDockSet? dockSet;
+        final cards = <Widget>[];
+        for (final entry in setsGroupedByExerciseId.entries) {
+          final exerciseId = entry.key;
+          final sets = entry.value;
+          final rows = <Widget>[];
+          for (var setIndex = 0; setIndex < sets.length; setIndex++) {
+            final set = sets[setIndex];
+            final key = _key(exerciseId, setIndex);
+            if (key == dockKey) {
+              dockSet = LoggerDockSet(
+                fieldKey: key,
+                exerciseName: exerciseName(exerciseId),
+                number: setIndex + 1,
+                countInExercise: sets.length,
+                kgs: set.kgs,
+                reps: set.reps,
+                logged: _logged.contains(key),
+                onKgsChanged: (value) =>
+                    _setChanged(exerciseId, setIndex, 'kgs', value),
+                onRepsChanged: (value) =>
+                    _setChanged(exerciseId, setIndex, 'reps', value),
+                onLog: () => _logSet(key),
+                onUnlog: () => setState(() => _logged.remove(key)),
+              );
+            }
+            rows.add(
+              LoggerSetRow(
+                key: _rowKeys.putIfAbsent(key, () => GlobalKey()),
+                idx: setIndex,
+                reps: set.reps,
+                kgs: set.kgs,
+                logged: _logged.contains(key),
+                next: key == nextKey,
+                selected: key == dockKey,
+                onTap: () => _select(key),
+              ),
+            );
+          }
+          cards.add(
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.sm,
+                  vertical: AppSpacing.md,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: AppSpacing.sm,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.sm,
+                      ),
+                      child: Text(
+                        exerciseName(exerciseId),
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    ...rows,
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.sm,
+                      ),
+                      child: Row(
+                        spacing: AppSpacing.sm,
                         children: [
-                          _LogProgress(logged: loggedCount, total: keys.length),
-                          LabeledField(
-                            label: l10n.dateLabel,
-                            child: FormBuilderDateTimePicker(
-                              name: 'date',
-                              initialValue: log?.createdAt ?? DateTime.now(),
-                              inputType: InputType.date,
-                              format: DateFormat.yMMMd(
-                                Localizations.localeOf(context).toString(),
-                              ),
-                              decoration: const InputDecoration(
-                                suffixIcon: Icon(Icons.calendar_today),
-                              ),
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: () =>
+                                  _removeLastSet(exerciseId, sets.length),
+                              child: Text(l10n.removeSet),
                             ),
                           ),
-                          ...setsGroupedByExerciseId.entries.map((entry) {
-                            final exerciseId = entry.key;
-                            final sets = entry.value;
-                            // Null once removed from the training; the card
-                            // stays so that saving keeps its sets.
-                            final exercise = loggerState.training!.exercises
-                                .firstWhereOrNull((e) => e.id == exerciseId);
-
-                            return Card(
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: AppSpacing.sm,
-                                  vertical: AppSpacing.md,
-                                ),
-                                child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  mainAxisSize: MainAxisSize.min,
-                                  spacing: AppSpacing.sm,
-                                  children: [
-                                    Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: AppSpacing.sm,
-                                      ),
-                                      child: Text(
-                                        exercise?.exerciseName ??
-                                            _extraNames[exerciseId] ??
-                                            l10n.unknownExercise,
-                                        style: theme.textTheme.titleMedium
-                                            ?.copyWith(
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                      ),
-                                    ),
-                                    const LoggerSetHeader(),
-                                    ...sets.asMap().entries.map((setEntry) {
-                                      final setIndex = setEntry.key;
-                                      final set = setEntry.value;
-                                      final key = _key(exerciseId, setIndex);
-                                      return LoggerSetRow(
-                                        idx: setIndex,
-                                        exerciseId: exerciseId,
-                                        reps: set.reps,
-                                        kgs: set.kgs,
-                                        logged: _logged.contains(key),
-                                        current: key == currentKey,
-                                        onUnlog: () =>
-                                            setState(() => _logged.remove(key)),
-                                        onKgsChanged: (value) => _carryForward(
-                                          exerciseId,
-                                          setIndex,
-                                          'kgs',
-                                          value,
-                                        ),
-                                        onRepsChanged: (value) => _carryForward(
-                                          exerciseId,
-                                          setIndex,
-                                          'reps',
-                                          value,
-                                        ),
-                                      );
-                                    }),
-                                    Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: AppSpacing.sm,
-                                      ),
-                                      child: Row(
-                                        spacing: AppSpacing.sm,
-                                        children: [
-                                          Expanded(
-                                            child: OutlinedButton(
-                                              onPressed: () {
-                                                int index = (log?.sets ?? [])
-                                                    .lastIndexWhere(
-                                                      (s) =>
-                                                          s.exerciseId ==
-                                                          exerciseId,
-                                                    );
-                                                if (index >= 0) {
-                                                  final removed = _key(
-                                                    exerciseId,
-                                                    sets.length - 1,
-                                                  );
-                                                  setState(() {
-                                                    log?.sets.removeAt(index);
-                                                    _logged.remove(removed);
-                                                    _touched
-                                                      ..remove('kgs_$removed')
-                                                      ..remove('reps_$removed');
-                                                  });
-                                                }
-                                              },
-                                              child: Text(l10n.removeSet),
-                                            ),
-                                          ),
-                                          Expanded(
-                                            child: OutlinedButton(
-                                              onPressed: () {
-                                                final existingSets =
-                                                    (log?.sets ?? [])
-                                                        .where(
-                                                          (set) =>
-                                                              set.exerciseId ==
-                                                              exerciseId,
-                                                        )
-                                                        .toList();
-                                                final lastSet =
-                                                    existingSets.isEmpty
-                                                    ? null
-                                                    : existingSets.last;
-                                                setState(() {
-                                                  log = log?.copyWith(
-                                                    sets: [
-                                                      ...(log?.sets ?? []),
-                                                      Set(
-                                                        exerciseId: exerciseId,
-                                                        reps:
-                                                            lastSet?.reps ??
-                                                            exercise?.reps ??
-                                                            0,
-                                                        kgs:
-                                                            lastSet?.kgs ??
-                                                            exercise?.kgs ??
-                                                            0,
-                                                      ),
-                                                    ],
-                                                  );
-                                                });
-                                              },
-                                              child: Text(l10n.addSet),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            );
-                          }),
-                          OutlinedButton.icon(
-                            onPressed: _addExercise,
-                            icon: const Icon(Icons.add),
-                            label: Text(l10n.addExercise),
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: training == null
+                                  ? null
+                                  : () => _addSet(exerciseId, training),
+                              child: Text(l10n.addSet),
+                            ),
                           ),
                         ],
                       ),
                     ),
-                  )
-                else
-                  const Expanded(
-                    child: Center(child: CircularProgressIndicator()),
-                  ),
-                const SizedBox(height: AppSpacing.md),
-                // One filled button: Log set while sets are open, then Save.
-                if (currentKey == null)
-                  FilledButton(onPressed: _save, child: Text(l10n.save))
-                else
-                  Row(
-                    spacing: AppSpacing.sm,
-                    children: [
-                      Expanded(
-                        child: OutlinedButton(
-                          onPressed: _save,
-                          child: Text(l10n.save),
-                        ),
-                      ),
-                      Expanded(
-                        flex: 2,
-                        child: FilledButton(
-                          onPressed: _logNextSet,
-                          child: Text(l10n.logSet),
-                        ),
-                      ),
-                    ],
-                  ),
-              ],
-            ),
-          );
-        },
-      ),
-    );
-  }
-}
-
-/// "2 of 14 sets logged", its share, and a bar.
-class _LogProgress extends StatelessWidget {
-  const _LogProgress({required this.logged, required this.total});
-
-  final int logged;
-  final int total;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-    final share = total == 0 ? 0.0 : logged / total;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: AppSpacing.sm,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Flexible(
-              child: Text(
-                l10n.setsLoggedProgress(logged, total),
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
+                  ],
                 ),
               ),
             ),
-            Text(
-              NumberFormat.percentPattern(
-                Localizations.localeOf(context).toString(),
-              ).format(share),
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
-        ),
-        // The text above says it; the bar is for the eye.
-        ExcludeSemantics(
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(AppRadius.sm),
-            child: LinearProgressIndicator(
-              value: share,
-              minHeight: 8,
-              backgroundColor: theme.colorScheme.surfaceContainerHigh,
-            ),
+          );
+        }
+
+        return Scaffold(
+          appBar: AppBar(
+            title: Text(training?.title ?? ''),
+            actions: [
+              // Until every set is logged; then the dock saves.
+              if (training != null && !allLogged)
+                TextButton(onPressed: _save, child: Text(l10n.save)),
+            ],
           ),
-        ),
-      ],
+          // The body shrinks with the keyboard, and the dock with it.
+          body: training == null
+              ? const Center(child: CircularProgressIndicator())
+              : FormBuilder(
+                  key: _formKey,
+                  // A set that is shown in the dock again starts from what the
+                  // set holds.
+                  clearValueOnUnregister: true,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        // Not a lazy list: scrolling to a row needs its context.
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.all(AppSpacing.md),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            spacing: AppSpacing.md,
+                            children: [
+                              ...cards,
+                              OutlinedButton.icon(
+                                onPressed: _addExercise,
+                                icon: const Icon(Icons.add),
+                                label: Text(l10n.addExercise),
+                              ),
+                              LabeledField(
+                                label: l10n.dateLabel,
+                                child: FormBuilderDateTimePicker(
+                                  name: 'date',
+                                  initialValue:
+                                      log?.createdAt ?? DateTime.now(),
+                                  inputType: InputType.date,
+                                  format: DateFormat.yMMMd(
+                                    Localizations.localeOf(context).toString(),
+                                  ),
+                                  decoration: const InputDecoration(
+                                    suffixIcon: Icon(Icons.calendar_today),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      LoggerDock(
+                        logged: loggedCount,
+                        total: keys.length,
+                        set: dockSet,
+                        onSave: _saveFromDock,
+                      ),
+                    ],
+                  ),
+                ),
+        );
+      },
     );
   }
 }

@@ -205,5 +205,10 @@
   "allExercises": "Tutti gli esercizi",
   "createExercise": "Crea esercizio",
   "lastTimeReps": "Ultima volta {reps} ripetizioni · {date}",
-  "lastTimeSet": "Ultima volta {kgs} kg × {reps} ripetizioni · {date}"
+  "lastTimeSet": "Ultima volta {kgs} kg × {reps} ripetizioni · {date}",
+  "logSetN": "Registra serie {n}",
+  "updateSetN": "Aggiorna serie {n}",
+  "allSetsLogged": "Tutte le {total} serie registrate",
+  "saveLog": "Salva registro",
+  "dockSetTitle": "{exercise} · serie {index} di {total}"
 }

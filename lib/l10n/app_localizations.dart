@@ -969,6 +969,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Last time {kgs} kg × {reps} reps · {date}'**
   String lastTimeSet(String kgs, int reps, String date);
+
+  /// No description provided for @logSetN.
+  ///
+  /// In en, this message translates to:
+  /// **'Log set {n}'**
+  String logSetN(int n);
+
+  /// No description provided for @updateSetN.
+  ///
+  /// In en, this message translates to:
+  /// **'Update set {n}'**
+  String updateSetN(int n);
+
+  /// No description provided for @allSetsLogged.
+  ///
+  /// In en, this message translates to:
+  /// **'All {total} sets logged'**
+  String allSetsLogged(int total);
+
+  /// No description provided for @saveLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Save log'**
+  String get saveLog;
+
+  /// No description provided for @dockSetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{exercise} · set {index} of {total}'**
+  String dockSetTitle(String exercise, int index, int total);
 }
 
 class _AppLocalizationsDelegate

@@ -8,6 +8,7 @@ import 'package:fitsanny/l10n/app_localizations.dart';
 import 'package:fitsanny/model/training.dart';
 import 'package:fitsanny/pages/goals/goals_page.dart';
 import 'package:fitsanny/pages/logger/logger_cubit.dart';
+import 'package:fitsanny/pages/logger/logger_details.dart';
 import 'package:fitsanny/pages/logger/logger_home.dart';
 import 'package:fitsanny/pages/logger/logger_shell_router.dart';
 import 'package:fitsanny/pages/training/training_form.dart';
@@ -171,6 +172,19 @@ void main() {
     await tester.tap(find.byTooltip('Start log'));
     await tester.pumpAndSettle();
     expect(find.byType(LoggerHome), findsOneWidget);
+
+    // A log in progress is a full-screen page: no bottom bar, and back
+    // returns to where it was opened from.
+    router.push('/log/new');
+    // The page waits for a training here, so a spinner never settles.
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(LoggerDetails), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(find.byType(LoggerHome), findsOneWidget);
+    expect(find.byType(NavigationBar), findsOneWidget);
   }, variant: platforms);
 
   testWidgets('the Goals route still works without a tab', (tester) async {
