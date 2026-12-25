@@ -72,6 +72,21 @@ class _LoggerDetailsState extends State<LoggerDetails> {
   /// Names of exercises that are not in the training, by exercise id.
   final Map<int, String> _extraNames = {};
 
+  /// What the last Log set changed in later sets (see [_setChanged]), by
+  /// `<field>_<source key>`: the sets the carry wrote to.
+  final Map<String, core.Set<String>> _carried = {};
+
+  /// What those sets held before the carry, by `<field>_<set key>`.
+  final Map<String, num> _carriedFrom = {};
+
+  /// Times the carry flashed a row, by set key.
+  final Map<String, int> _pulses = {};
+
+  /// Shown in the dock for 2.5 s after a set is logged, and spoken instead.
+  String? _caption;
+  String? _announcement;
+  Timer? _beatTimer;
+
   @override
   void initState() {
     super.initState();
@@ -92,6 +107,12 @@ class _LoggerDetailsState extends State<LoggerDetails> {
         _initializeNewLog(currentLoggerState.training!);
       }
     }
+  }
+
+  @override
+  void dispose() {
+    _beatTimer?.cancel();
+    super.dispose();
   }
 
   static String _key(int exerciseId, int index) => '${exerciseId}_$index';
@@ -242,8 +263,89 @@ class _LoggerDetailsState extends State<LoggerDetails> {
   }
 
   void _select(String key) {
-    setState(() => _selected = key);
+    setState(() {
+      _selected = key;
+      _caption = null;
+    });
     _reveal(key);
+  }
+
+  /// The name of an exercise of this log.
+  String _exerciseName(int exerciseId) {
+    final loggerState = context.read<LoggerCubit>().state;
+    final name = loggerState is ChosenTraining
+        ? loggerState.training?.exercises
+              .firstWhereOrNull((e) => e.id == exerciseId)
+              ?.exerciseName
+        : null;
+    return name ?? _extraNames[exerciseId] ?? '';
+  }
+
+  /// The later sets whose [field] the carry changed since [key] was edited,
+  /// as positions in their exercise. Sets that were logged or edited by hand
+  /// since, and sets that ended up with the value they had, do not count.
+  List<int> _takeCarried(
+    String field,
+    String key,
+    Map<String, int> indexByKey,
+  ) {
+    final targets = _carried.remove('${field}_$key') ?? const <String>{};
+    final changed = <int>[];
+    for (final target in targets) {
+      final before = _carriedFrom.remove('${field}_$target');
+      final i = indexByKey[target];
+      if (i == null ||
+          _logged.contains(target) ||
+          _touched.contains('${field}_$target')) {
+        continue;
+      }
+      final now = field == 'kgs' ? log!.sets[i].kgs : log!.sets[i].reps;
+      if (before != null && now != before) {
+        changed.add(int.parse(target.substring(target.lastIndexOf('_') + 1)));
+      }
+    }
+    return changed..sort();
+  }
+
+  /// "2–3", "1, 3" or a lone "2"; spoken when [l10n] is given.
+  static String _range(List<int> indexes, [AppLocalizations? l10n]) {
+    final numbers = [for (final i in indexes) i + 1];
+    if (numbers.length == 1) return '${numbers.first}';
+    final contiguous = numbers.indexed.every(
+      (e) => e.$1 == 0 || e.$2 == numbers[e.$1 - 1] + 1,
+    );
+    if (!contiguous) return numbers.join(', ');
+    return l10n?.setsRangeSpoken(numbers.first, numbers.last) ??
+        '${numbers.first}–${numbers.last}';
+  }
+
+  /// The caption, and the same said aloud, for what the carry changed; null
+  /// when it changed nothing.
+  ({String caption, String spoken})? _carryText(
+    AppLocalizations l10n,
+    Set source,
+    List<int> kgs,
+    List<int> reps,
+  ) {
+    if (kgs.isEmpty && reps.isEmpty) return null;
+    final both = kgs.isNotEmpty && reps.isNotEmpty;
+    if (both && !const ListEquality<int>().equals(kgs, reps)) {
+      final sets = ({...kgs, ...reps}.toList()..sort());
+      return (
+        caption: l10n.captionAlsoChanged(_range(sets)),
+        spoken: l10n.announceAlsoChanged(_range(sets, l10n)),
+      );
+    }
+    final sets = kgs.isNotEmpty ? kgs : reps;
+    final what = both
+        ? l10n.captionWeightReps(source.kgs, source.reps)
+        : kgs.isNotEmpty
+        ? l10n.captionWeight(source.kgs)
+        : l10n.captionReps(source.reps);
+    return (
+      caption: l10n.captionAlsoSet(_range(sets), what),
+      spoken: l10n.announceAlsoSet(_range(sets, l10n), what),
+    );
   }
 
   /// Confirms the set the dock shows, if its values are valid.
@@ -260,15 +362,61 @@ class _LoggerDetailsState extends State<LoggerDetails> {
       _showInvalidNumber();
       return;
     }
+    final l10n = AppLocalizations.of(context)!;
+    final indexByKey = _indexByKey();
+    final source = log!.sets[indexByKey[key]!];
+    final carriedKgs = _takeCarried('kgs', key, indexByKey);
+    final carriedReps = _takeCarried('reps', key, indexByKey);
+    final carry = _logged.contains(key)
+        ? null
+        : _carryText(l10n, source, carriedKgs, carriedReps);
+    final keys = _keysOf(log!.sets);
+    final loggedAfter = {..._logged, key};
+    final next = keys.firstWhereOrNull((k) => !loggedAfter.contains(k));
+    final nextSet = next == null ? null : log!.sets[indexByKey[next]!];
     setState(() {
       _logged.add(key);
       _selected = null;
+      // Only the rows the carry changed flash.
+      for (final i in {...carriedKgs, ...carriedReps}) {
+        final row = _key(_exerciseIdOf(key), i);
+        _pulses[row] = (_pulses[row] ?? 0) + 1;
+      }
+      // Gone after 2.5 s; with no next set the dock is Save log, no caption.
+      _caption = nextSet == null ? null : carry?.caption;
+      _announcement = [
+        l10n.announceSetLogged(_numberOf(key), source.kgs, source.reps),
+        ?carry?.spoken,
+        if (nextSet == null)
+          l10n.announceAllSetsLogged
+        else
+          l10n.announceNextSet(
+            _exerciseName(nextSet.exerciseId),
+            _numberOf(next!),
+            nextSet.kgs,
+            nextSet.reps,
+          ),
+      ].join(' ');
     });
-    final keys = _keysOf(log!.sets);
+    _beatTimer?.cancel();
+    _beatTimer = Timer(const Duration(milliseconds: 2500), () {
+      if (!mounted) return;
+      setState(() {
+        _caption = null;
+        _announcement = null;
+      });
+    });
     // Save log takes the place of the Log set that was just tapped.
     _lockFor(keys.every(_logged.contains) ? 500 : 250);
     _reveal(_dockKey(keys));
   }
+
+  static int _exerciseIdOf(String key) =>
+      int.parse(key.substring(0, key.lastIndexOf('_')));
+
+  /// The position of a set in its exercise, from 1.
+  static int _numberOf(String key) =>
+      int.parse(key.substring(key.lastIndexOf('_') + 1)) + 1;
 
   /// A set the user has changed by hand, as `kgs_<key>` or `reps_<key>`.
   /// Carry-forward leaves these alone.
@@ -295,9 +443,20 @@ class _LoggerDetailsState extends State<LoggerDetails> {
     }
 
     write(_key(exerciseId, index));
+    final carried = _carried.putIfAbsent(
+      '${field}_${_key(exerciseId, index)}',
+      () => {},
+    );
     for (var next = index + 1; next < _setCount(exerciseId); next++) {
       final key = _key(exerciseId, next);
       if (_logged.contains(key) || _touched.contains('${field}_$key')) continue;
+      final i = indexByKey[key]!;
+      // What the set held before the carry, to show only what changed.
+      _carriedFrom.putIfAbsent(
+        '${field}_$key',
+        () => field == 'kgs' ? sets[i].kgs : sets[i].reps,
+      );
+      carried.add(key);
       write(key);
     }
     setState(() => log = log!.copyWith(sets: sets));
@@ -488,7 +647,10 @@ class _LoggerDetailsState extends State<LoggerDetails> {
                 onRepsChanged: (value) =>
                     _setChanged(exerciseId, setIndex, 'reps', value),
                 onLog: () => _logSet(key),
-                onUnlog: () => setState(() => _logged.remove(key)),
+                onUnlog: () => setState(() {
+                  _logged.remove(key);
+                  _caption = null;
+                }),
               );
             }
             rows.add(
@@ -500,6 +662,7 @@ class _LoggerDetailsState extends State<LoggerDetails> {
                 logged: _logged.contains(key),
                 next: key == nextKey,
                 selected: key == dockKey,
+                carryPulse: _pulses[key] ?? 0,
                 onTap: () => _select(key),
               ),
             );
@@ -616,7 +779,16 @@ class _LoggerDetailsState extends State<LoggerDetails> {
                       LoggerDock(
                         logged: loggedCount,
                         total: keys.length,
+                        segments: [
+                          for (final entry in setsGroupedByExerciseId.entries)
+                            [
+                              for (var i = 0; i < entry.value.length; i++)
+                                _logged.contains(_key(entry.key, i)),
+                            ],
+                        ],
                         set: dockSet,
+                        caption: _caption,
+                        announcement: _announcement,
                         onSave: _saveFromDock,
                       ),
                     ],

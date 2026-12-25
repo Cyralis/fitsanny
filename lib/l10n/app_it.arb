@@ -214,5 +214,16 @@
   "discardLogTitle": "Scartare questo registro?",
   "discardLogBody": "{count, plural, one{{count} serie registrata andrà persa. Continua a registrare per riprendere da dove eri rimasto.} other{{count} serie registrate andranno perse. Continua a registrare per riprendere da dove eri rimasto.}}",
   "keepLogging": "Continua a registrare",
-  "discardLog": "Scarta"
+  "discardLog": "Scarta",
+  "captionAlsoSet": "Anche serie {sets} → {what}",
+  "captionAlsoChanged": "Cambiate anche le serie {sets}",
+  "captionWeight": "{kgs} kg",
+  "captionReps": "{reps} ripetizioni",
+  "captionWeightReps": "{kgs} kg × {reps}",
+  "setsRangeSpoken": "da {from} a {to}",
+  "announceSetLogged": "Serie {n} registrata, {kgs} chili, {reps} ripetizioni.",
+  "announceAlsoSet": "Anche serie {sets} ora {what}.",
+  "announceAlsoChanged": "Cambiate anche le serie {sets}.",
+  "announceNextSet": "Prossima: {exercise}, serie {n}, {kgs} chili, {reps} ripetizioni.",
+  "announceAllSetsLogged": "Tutte le serie registrate. Salva il registro."
 }

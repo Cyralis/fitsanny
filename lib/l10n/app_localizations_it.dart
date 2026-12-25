@@ -657,4 +657,78 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get discardLog => 'Scarta';
+
+  @override
+  String captionAlsoSet(String sets, String what) {
+    return 'Anche serie $sets → $what';
+  }
+
+  @override
+  String captionAlsoChanged(String sets) {
+    return 'Cambiate anche le serie $sets';
+  }
+
+  @override
+  String captionWeight(double kgs) {
+    final intl.NumberFormat kgsNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String kgsString = kgsNumberFormat.format(kgs);
+
+    return '$kgsString kg';
+  }
+
+  @override
+  String captionReps(int reps) {
+    return '$reps ripetizioni';
+  }
+
+  @override
+  String captionWeightReps(double kgs, int reps) {
+    final intl.NumberFormat kgsNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String kgsString = kgsNumberFormat.format(kgs);
+
+    return '$kgsString kg × $reps';
+  }
+
+  @override
+  String setsRangeSpoken(int from, int to) {
+    return 'da $from a $to';
+  }
+
+  @override
+  String announceSetLogged(int n, double kgs, int reps) {
+    final intl.NumberFormat kgsNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String kgsString = kgsNumberFormat.format(kgs);
+
+    return 'Serie $n registrata, $kgsString chili, $reps ripetizioni.';
+  }
+
+  @override
+  String announceAlsoSet(String sets, String what) {
+    return 'Anche serie $sets ora $what.';
+  }
+
+  @override
+  String announceAlsoChanged(String sets) {
+    return 'Cambiate anche le serie $sets.';
+  }
+
+  @override
+  String announceNextSet(String exercise, int n, double kgs, int reps) {
+    final intl.NumberFormat kgsNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String kgsString = kgsNumberFormat.format(kgs);
+
+    return 'Prossima: $exercise, serie $n, $kgsString chili, $reps ripetizioni.';
+  }
+
+  @override
+  String get announceAllSetsLogged =>
+      'Tutte le serie registrate. Salva il registro.';
 }

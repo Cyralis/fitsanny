@@ -214,5 +214,16 @@
   "discardLogTitle": "Dieses Protokoll verwerfen?",
   "discardLogBody": "{count, plural, one{{count} erfasster Satz geht verloren. Erfasse weiter, um dort fortzufahren, wo du aufgehört hast.} other{{count} erfasste Sätze gehen verloren. Erfasse weiter, um dort fortzufahren, wo du aufgehört hast.}}",
   "keepLogging": "Weiter erfassen",
-  "discardLog": "Verwerfen"
+  "discardLog": "Verwerfen",
+  "captionAlsoSet": "Auch Satz {sets} → {what}",
+  "captionAlsoChanged": "Auch geändert: Satz {sets}",
+  "captionWeight": "{kgs} kg",
+  "captionReps": "{reps} Wdh.",
+  "captionWeightReps": "{kgs} kg × {reps}",
+  "setsRangeSpoken": "{from} bis {to}",
+  "announceSetLogged": "Satz {n} erfasst, {kgs} Kilogramm, {reps} Wiederholungen.",
+  "announceAlsoSet": "Auch Satz {sets} jetzt {what}.",
+  "announceAlsoChanged": "Auch geändert: Satz {sets}.",
+  "announceNextSet": "Als Nächstes: {exercise}, Satz {n}, {kgs} Kilogramm, {reps} Wiederholungen.",
+  "announceAllSetsLogged": "Alle Sätze erfasst. Protokoll speichern."
 }

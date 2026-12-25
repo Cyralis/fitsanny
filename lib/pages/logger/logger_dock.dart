@@ -1,3 +1,5 @@
+import 'dart:ui' show SemanticsRole;
+
 import 'package:fitsanny/components/form_stepper.dart';
 import 'package:fitsanny/l10n/app_localizations.dart';
 import 'package:fitsanny/theme.dart';
@@ -42,14 +44,27 @@ class LoggerDock extends StatelessWidget {
     super.key,
     required this.logged,
     required this.total,
+    required this.segments,
     required this.set,
     required this.onSave,
+    this.caption,
+    this.announcement,
   });
 
   final int logged;
   final int total;
+
+  /// Whether each set is logged, exercise by exercise: one progress segment
+  /// per set.
+  final List<List<bool>> segments;
   final LoggerDockSet? set;
   final VoidCallback onSave;
+
+  /// What the carry just changed, in the title row for a few seconds.
+  final String? caption;
+
+  /// What a screen reader says after a set is logged (a live region).
+  final String? announcement;
 
   @override
   Widget build(BuildContext context) {
@@ -82,7 +97,12 @@ class LoggerDock extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   spacing: 10,
                   children: [
-                    _Title(set: set, logged: logged, total: total),
+                    _Title(
+                      set: set,
+                      logged: logged,
+                      total: total,
+                      caption: caption,
+                    ),
                     if (set != null)
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -131,19 +151,33 @@ class LoggerDock extends StatelessWidget {
                 ),
               ),
             ),
-            // The text says it; the line is for the eye.
+            // One segment per set; the text says it too, for screen readers.
             Positioned(
               left: 0,
               right: 0,
               top: 0,
-              child: ExcludeSemantics(
-                child: LinearProgressIndicator(
-                  value: total == 0 ? 0 : logged / total,
-                  minHeight: 3,
-                  backgroundColor: colors.surfaceContainerHigh,
+              child: Semantics(
+                role: SemanticsRole.progressBar,
+                label: l10n.setsLoggedProgress(logged, total),
+                value: '$logged',
+                minValue: '0',
+                maxValue: '$total',
+                child: ExcludeSemantics(
+                  child: _SegmentedProgress(segments: segments),
                 ),
               ),
             ),
+            // Spoken in place of the caption and the numbers that change.
+            if (announcement != null)
+              Positioned(
+                left: 0,
+                top: 0,
+                child: Semantics(
+                  liveRegion: true,
+                  label: announcement,
+                  child: const SizedBox.square(dimension: 1),
+                ),
+              ),
           ],
         ),
       ),
@@ -151,18 +185,121 @@ class LoggerDock extends StatelessWidget {
   }
 }
 
+/// A line of segments, one per set: 2 dp apart inside an exercise, 8 dp
+/// between exercises. A segment that has just been filled grows from the left.
+class _SegmentedProgress extends StatelessWidget {
+  const _SegmentedProgress({required this.segments});
+
+  final List<List<bool>> segments;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 4,
+      child: Row(
+        spacing: 8,
+        children: [
+          for (final exercise in segments)
+            Expanded(
+              flex: exercise.length,
+              child: Row(
+                spacing: 2,
+                children: [
+                  for (final filled in exercise)
+                    Expanded(child: _Segment(filled: filled)),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Segment extends StatefulWidget {
+  const _Segment({required this.filled});
+
+  final bool filled;
+
+  @override
+  State<_Segment> createState() => _SegmentState();
+}
+
+class _SegmentState extends State<_Segment>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 200),
+    value: widget.filled ? 1 : 0,
+  );
+
+  @override
+  void didUpdateWidget(_Segment old) {
+    super.didUpdateWidget(old);
+    if (widget.filled == old.filled) return;
+    if (widget.filled) {
+      _controller.duration = Duration(
+        milliseconds: MediaQuery.disableAnimationsOf(context) ? 100 : 200,
+      );
+      _controller.forward(from: 0);
+    } else {
+      _controller.value = 0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    return ColoredBox(
+      color: colors.surfaceContainerHigh,
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, child) {
+          final t = Curves.easeOut.transform(_controller.value);
+          // Reduced motion: no growing, only a fade-in.
+          return reduced
+              ? Opacity(opacity: t, child: child)
+              : Align(
+                  alignment: Alignment.centerLeft,
+                  child: FractionallySizedBox(
+                    widthFactor: t,
+                    heightFactor: 1,
+                    child: child,
+                  ),
+                );
+        },
+        child: ColoredBox(color: colors.primary),
+      ),
+    );
+  }
+}
+
 class _Title extends StatelessWidget {
-  const _Title({required this.set, required this.logged, required this.total});
+  const _Title({
+    required this.set,
+    required this.logged,
+    required this.total,
+    required this.caption,
+  });
 
   final LoggerDockSet? set;
   final int logged;
   final int total;
+  final String? caption;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final set = this.set;
+    final reduced = MediaQuery.disableAnimationsOf(context);
     final style = theme.textTheme.titleSmall?.copyWith(
       fontWeight: FontWeight.w600,
     );
@@ -186,18 +323,38 @@ class _Title extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          if (set != null && set.logged)
-            TextButton(
-              onPressed: set.onUnlog,
-              child: Text(l10n.markSetNotLogged),
-            )
-          else if (set != null)
-            Text(
-              l10n.setsLoggedProgress(logged, total),
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
+          // The caption takes the place of the action for a moment; it fades
+          // in over 120 ms and out over 150 ms.
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: MediaQuery.sizeOf(context).width / 2,
             ),
+            child: AnimatedSwitcher(
+              duration: Duration(milliseconds: reduced ? 100 : 120),
+              reverseDuration: Duration(milliseconds: reduced ? 100 : 150),
+              child: caption != null && set != null
+                  // The live announcement says it; do not read it twice.
+                  ? ExcludeSemantics(
+                      key: ValueKey(caption),
+                      child: Text(
+                        caption!,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                          fontWeight: FontWeight.w500,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    )
+                  : set != null && set.logged
+                  ? TextButton(
+                      key: const ValueKey('unlog'),
+                      onPressed: set.onUnlog,
+                      child: Text(l10n.markSetNotLogged),
+                    )
+                  : const SizedBox.shrink(key: ValueKey('none')),
+            ),
+          ),
         ],
       ),
     );
