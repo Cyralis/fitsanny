@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:fitsanny/bloc/database/backup_or_throw.dart';
 import 'package:fitsanny/bloc/database/database_cubit.dart';
 import 'package:fitsanny/model/log.dart';
+import 'package:fitsanny/model/recent_exercise.dart';
 import 'package:fitsanny/model/set.dart';
 import 'package:fitsanny/repositories/log_repository.dart';
 import 'package:fitsanny/services/file_service.dart';
@@ -127,6 +128,26 @@ class LogCubit extends Cubit<LogState> {
     } catch (e) {
       debugPrint('Failed to get latest sets for exercise $exerciseNameId: $e');
       return [];
+    }
+  }
+
+  Future<List<RecentExercise>> getRecentExercises({int limit = 5}) async {
+    try {
+      return await _logRepository.getRecentExercises(limit: limit);
+    } catch (e) {
+      debugPrint('Failed to get recent exercises: $e');
+      return [];
+    }
+  }
+
+  Future<Map<int, String>> getExerciseNamesForExerciseIds(
+    Iterable<int> exerciseIds,
+  ) async {
+    try {
+      return await _logRepository.getExerciseNamesForExerciseIds(exerciseIds);
+    } catch (e) {
+      debugPrint('Failed to get exercise names: $e');
+      return {};
     }
   }
 }

@@ -195,5 +195,15 @@
   "homeSeeAll": "Mostra tutti",
   "homeGoalDeltaKg": "{delta} kg in 30 giorni",
   "homeGoalDeltaReps": "{delta} rip. in 30 giorni",
-  "homeGoalDeltaSame": "Come 30 giorni fa"
+  "homeGoalDeltaSame": "Come 30 giorni fa",
+  "setsLoggedProgress": "{logged} di {total} serie registrate",
+  "logSet": "Registra serie",
+  "setLoggedLabel": "Serie {count} registrata",
+  "markSetNotLogged": "Segna come non registrata",
+  "searchExercisesHint": "Cerca esercizi",
+  "recentExercises": "Recenti",
+  "allExercises": "Tutti gli esercizi",
+  "createExercise": "Crea esercizio",
+  "lastTimeReps": "Ultima volta {reps} ripetizioni · {date}",
+  "lastTimeSet": "Ultima volta {kgs} kg × {reps} ripetizioni · {date}"
 }

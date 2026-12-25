@@ -195,5 +195,15 @@
   "homeSeeAll": "Alle anzeigen",
   "homeGoalDeltaKg": "{delta} kg in 30 Tagen",
   "homeGoalDeltaReps": "{delta} Wdh. in 30 Tagen",
-  "homeGoalDeltaSame": "Wie vor 30 Tagen"
+  "homeGoalDeltaSame": "Wie vor 30 Tagen",
+  "setsLoggedProgress": "{logged} von {total} Sätzen erfasst",
+  "logSet": "Satz erfassen",
+  "setLoggedLabel": "Satz {count} erfasst",
+  "markSetNotLogged": "Als nicht erfasst markieren",
+  "searchExercisesHint": "Übungen suchen",
+  "recentExercises": "Zuletzt",
+  "allExercises": "Alle Übungen",
+  "createExercise": "Übung erstellen",
+  "lastTimeReps": "Letztes Mal {reps} Wdh. · {date}",
+  "lastTimeSet": "Letztes Mal {kgs} kg × {reps} Wdh. · {date}"
 }
