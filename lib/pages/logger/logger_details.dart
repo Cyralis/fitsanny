@@ -601,6 +601,9 @@ class _LoggerDetailsState extends State<LoggerDetails> {
           content: Text(message),
           behavior: SnackBarBehavior.floating,
           duration: const Duration(seconds: 5),
+          // Needed so the 5 s Undo window expires: Flutter 3.44 defaults
+          // persist to true when there is an action.
+          persist: false,
           margin: EdgeInsets.fromLTRB(
             AppSpacing.md,
             0,
