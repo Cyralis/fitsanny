@@ -2,6 +2,7 @@ import 'package:fitsanny/l10n/app_localizations.dart';
 import 'package:fitsanny/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 
 /// One set of the log, read only: the docked editor changes its values.
 /// Tapping the row selects it for the dock.
@@ -36,37 +37,75 @@ class LoggerSetRow extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    // Only Next is filled; logged and upcoming chips are quiet.
+    Widget chip(Widget child, {required Color color}) => Container(
+      width: 24,
+      height: 24,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+      ),
+      child: child,
+    );
+    final numberStyle = theme.textTheme.labelLarge?.copyWith(
+      fontWeight: FontWeight.w600,
+    );
     final Widget number;
     if (logged) {
-      number = Icon(
-        Icons.check,
-        size: 20,
-        color: colors.primary,
-        semanticLabel: l10n.setLoggedLabel(idx + 1),
+      number = chip(
+        Icon(Icons.check, size: 18, color: colors.primary),
+        color: colors.surfaceContainerLow,
       );
     } else if (next) {
-      number = Container(
-        width: 24,
-        height: 24,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: colors.primary,
-          borderRadius: BorderRadius.circular(AppRadius.sm),
-        ),
-        child: Text(
+      number = chip(
+        Text(
           '${idx + 1}',
-          style: theme.textTheme.labelLarge?.copyWith(
-            color: colors.onPrimary,
-            fontWeight: FontWeight.w600,
-          ),
+          style: numberStyle?.copyWith(color: colors.onPrimary),
         ),
+        color: colors.primary,
       );
     } else {
-      number = Text('${idx + 1}');
+      number = chip(
+        Text(
+          '${idx + 1}',
+          style: numberStyle?.copyWith(color: colors.onSurfaceVariant),
+        ),
+        color: colors.surfaceContainerLow,
+      );
     }
+    final locale = Localizations.localeOf(context).toString();
+    final weight = NumberFormat.decimalPattern(locale).format(kgs);
+    final numerals = theme.textTheme.titleMedium?.copyWith(
+      fontSize: 18,
+      fontWeight: FontWeight.w600,
+      color: colors.onSurface,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+    final units = theme.textTheme.labelMedium?.copyWith(
+      fontSize: 12,
+      fontWeight: FontWeight.w500,
+      color: colors.onSurfaceVariant,
+    );
+    Widget value(String numeral, String unit) => Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(text: numeral, style: numerals),
+          TextSpan(text: ' $unit', style: units),
+        ],
+      ),
+      maxLines: 1,
+    );
     final radius = BorderRadius.circular(AppRadius.md);
     return Semantics(
       selected: selected,
+      // The row says what the chip shows, and what the numerals mean.
+      label: [
+        if (logged) l10n.setLoggedLabel(idx + 1),
+        l10n.goalSubtitle(kgs, reps),
+      ].join(', '),
+      excludeSemantics: true,
+      onTap: onTap == null ? null : () => onTap!(),
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
@@ -95,15 +134,18 @@ class LoggerSetRow extends StatelessWidget {
                   spacing: AppSpacing.sm,
                   children: [
                     SizedBox(width: 34, child: Center(child: number)),
-                    Expanded(
-                      child: Text(
-                        l10n.goalSubtitle(kgs, reps),
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
+                    // A fixed, right-aligned weight cell: the × and the reps
+                    // sit at one x in every row.
+                    SizedBox(
+                      width: 64,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerRight,
+                        child: value(weight, l10n.kgUnit),
                       ),
                     ),
+                    Text('×', style: units),
+                    value('$reps', l10n.repsUnit),
                   ],
                 ),
               ),

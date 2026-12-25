@@ -17,6 +17,8 @@ class LoggerDockSet {
     required this.onRepsChanged,
     required this.onLog,
     required this.onUnlog,
+    this.onRemove,
+    this.invalid = false,
   });
 
   /// Names the form fields and tells one set's steppers from another's.
@@ -33,6 +35,13 @@ class LoggerDockSet {
   final ValueChanged<num?> onRepsChanged;
   final VoidCallback onLog;
   final VoidCallback onUnlog;
+
+  /// Takes this set out of the log. Null where it may not: a logged set, or
+  /// the only set of its exercise.
+  final VoidCallback? onRemove;
+
+  /// A value is missing or below its minimum; the title row says so.
+  final bool invalid;
 }
 
 /// Fixed at the bottom of the log screen: the steppers of the selected set and
@@ -50,6 +59,14 @@ class LoggerDock extends StatelessWidget {
   final int total;
   final LoggerDockSet? set;
   final VoidCallback onSave;
+
+  /// 24 / 700; the stepper scales it down when a value does not fit.
+  static TextStyle _numerals(ThemeData theme) =>
+      theme.textTheme.titleLarge!.copyWith(
+        fontSize: 24,
+        fontWeight: FontWeight.w700,
+        fontFeatures: const [FontFeature.tabularFigures()],
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -73,7 +90,7 @@ class LoggerDock extends StatelessWidget {
                 // of the bottom bar on screens that still show it.
                 padding: const EdgeInsets.fromLTRB(
                   AppSpacing.md,
-                  12,
+                  4,
                   AppSpacing.md,
                   20,
                 ),
@@ -94,6 +111,8 @@ class LoggerDock extends StatelessWidget {
                               name: 'kgs_${set.fieldKey}',
                               label: l10n.kgsLabel,
                               initialValue: set.kgs,
+                              numeralStyle: _numerals(theme),
+                              inlineError: false,
                               onUserChanged: set.onKgsChanged,
                             ),
                           ),
@@ -104,6 +123,8 @@ class LoggerDock extends StatelessWidget {
                               label: l10n.repsLabel,
                               initialValue: set.reps,
                               isInteger: true,
+                              numeralStyle: _numerals(theme),
+                              inlineError: false,
                               onUserChanged: set.onRepsChanged,
                             ),
                           ),
@@ -162,7 +183,9 @@ class _Title extends StatelessWidget {
       fontWeight: FontWeight.w600,
     );
     return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 32),
+      // 48 dp, so the action in the right slot has its full touch target and
+      // the dock keeps its height whatever the slot shows.
+      constraints: const BoxConstraints(minHeight: 48),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         spacing: AppSpacing.sm,
@@ -181,10 +204,45 @@ class _Title extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          if (set != null && set.logged)
+          // Slot priority: error pill, then the action.
+          if (set != null && set.invalid)
+            Flexible(
+              child: Semantics(
+                liveRegion: true,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.errorContainer,
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.sm,
+                      vertical: AppSpacing.xs,
+                    ),
+                    child: Text(
+                      l10n.invalidNumber,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: theme.colorScheme.onErrorContainer,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+              ),
+            )
+          else if (set != null && set.logged)
             TextButton(
+              style: _actionStyle(),
               onPressed: set.onUnlog,
               child: Text(l10n.markSetNotLogged),
+            )
+          else if (set?.onRemove != null)
+            TextButton(
+              style: _actionStyle(color: theme.colorScheme.error),
+              onPressed: set!.onRemove,
+              child: Text(l10n.removeSetN(set.number)),
             )
           else if (set != null)
             Text(
@@ -197,4 +255,10 @@ class _Title extends StatelessWidget {
       ),
     );
   }
+
+  /// 48 dp tall and at least 64 wide: the title row is as tall.
+  static ButtonStyle _actionStyle({Color? color}) => TextButton.styleFrom(
+    minimumSize: const Size(64, 48),
+    foregroundColor: color,
+  );
 }

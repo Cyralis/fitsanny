@@ -31,8 +31,48 @@
     }
   },
   "dateLabel": "Date",
-  "removeSet": "Remove set",
-  "addSet": "Add set",
+  "addSetButton": "+ Set",
+  "addSetTo": "Add set to {exercise}",
+  "@addSetTo": {
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      }
+    }
+  },
+  "setAddedTo": "Set {n} added to {exercise}",
+  "@setAddedTo": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "exercise": {
+        "type": "String"
+      }
+    }
+  },
+  "removeSetN": "Remove set {n}",
+  "@removeSetN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "setRemovedFrom": "Set {n} removed from {exercise}",
+  "@setRemovedFrom": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "exercise": {
+        "type": "String"
+      }
+    }
+  },
+  "undoAction": "Undo",
+  "kgUnit": "kg",
+  "repsUnit": "reps",
   "save": "Save",
   "cancel": "Cancel",
   "myGoalsTitle": "My goals",

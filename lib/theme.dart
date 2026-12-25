@@ -328,6 +328,8 @@ ThemeData _buildTheme(ColorScheme colors, Color background) {
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       backgroundColor: colors.inverseSurface,
+      // inversePrimary is not in the palette.
+      actionTextColor: colors.onInverseSurface,
       elevation: 6,
       insetPadding: const EdgeInsets.all(AppSpacing.md),
       contentTextStyle: text.bodyMedium!.copyWith(

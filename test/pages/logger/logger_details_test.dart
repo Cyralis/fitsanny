@@ -100,6 +100,7 @@ Future<FakeLogCubit> _pumpNewLog(
   Training training,
   Size size, {
   FakeLogCubit? log,
+  Locale? locale,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -124,6 +125,7 @@ Future<FakeLogCubit> _pumpNewLog(
       ],
       child: MaterialApp(
         theme: appTheme,
+        locale: locale,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: const LoggerDetails(),
@@ -185,7 +187,7 @@ void main() {
 
       // Save is in the app bar until every set is logged.
       expect(find.text('Squat · set 1 of 2'), findsOneWidget);
-      expect(find.text('0 of 2 sets logged'), findsOneWidget);
+      expect(find.text('Remove set 1'), findsOneWidget);
       expect(find.text('Log set 1'), findsOneWidget);
       expect(find.text('Save'), findsOneWidget);
       expect(find.text('Save log'), findsNothing);
@@ -247,7 +249,7 @@ void main() {
     await tester.tap(find.text('Mark as not logged'));
     await tester.pumpAndSettle();
 
-    expect(find.text('0 of 2 sets logged'), findsOneWidget);
+    expect(find.text('Remove set 1'), findsOneWidget);
     expect(find.byIcon(Icons.check), findsNothing);
     expect(find.text('Log set 1'), findsOneWidget);
   });
@@ -261,7 +263,7 @@ void main() {
     await tester.tap(find.text('Log set 1'));
     await tester.pumpAndSettle();
 
-    expect(find.text('0 of 2 sets logged'), findsOneWidget);
+    expect(find.text('Log set 1'), findsOneWidget);
     expect(find.text('Enter a valid number'), findsWidgets);
   });
 
@@ -390,7 +392,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Face pull'), findsOneWidget);
-    expect(find.text('0 of 5 sets logged'), findsOneWidget);
+    expect(find.text('Remove set 1'), findsOneWidget);
 
     await tester.tap(find.text('Save'));
     await tester.pump();
@@ -525,9 +527,9 @@ void main() {
     await tester.enterText(_dockFields(tester)[0], '70');
     await tester.pump();
     expect(_rows(tester), [(20, 5), (70, 5)]);
-    await tester.tap(find.text('Remove set'));
+    await tester.tap(find.text('Remove set 2'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Add set'));
+    await tester.tap(find.text('+ Set'));
     await tester.pumpAndSettle();
     expect(_rows(tester), [(20, 5), (20, 5)]);
 
@@ -674,7 +676,7 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.text('Unknown exercise'), findsOneWidget);
-    await tester.tap(find.text('Add set'));
+    await tester.tap(find.text('+ Set'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Save'));
     await tester.pump();
@@ -745,5 +747,186 @@ void main() {
     // Even after settling (if we don't update the cubit), it should stay loading or empty
     // In a real app, loadTraining would be called and eventually update the state.
     // Here we just verify the guard works.
+  });
+
+  testWidgets('Remove set and its Undo keep the values and the logged sets', (
+    tester,
+  ) async {
+    await _pumpNewLog(tester, _legs(plannedSets: 3), const Size(400, 800));
+
+    // Set 2 -> 30 kg and set 3 -> 40 kg, by hand.
+    await _selectRow(tester, 2);
+    await tester.enterText(_dockFields(tester)[0], '30');
+    await tester.pump();
+    await _selectRow(tester, 3);
+    await tester.enterText(_dockFields(tester)[0], '40');
+    await tester.pump();
+    expect(_rows(tester), [(20, 5), (30, 5), (40, 5)]);
+
+    // Sets 3 and 1 are logged. A logged set offers Mark as not logged, never
+    // Remove; set 2 does offer Remove.
+    await tester.tap(find.text('Log set 3'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Log set 1'));
+    await tester.pumpAndSettle();
+    await _selectRow(tester, 1);
+    expect(find.text('Mark as not logged'), findsOneWidget);
+    expect(find.text('Remove set 1'), findsNothing);
+    await _selectRow(tester, 2);
+    final dockHeight = tester.getSize(find.byType(LoggerDock)).height;
+    await tester.tap(find.text('Remove set 2'));
+    await tester.pumpAndSettle();
+
+    // Set 3 (logged) is set 2 now.
+    expect(_rows(tester), [(20, 5), (40, 5)]);
+    expect(find.text('Set 2 removed from Squat'), findsOneWidget);
+    expect(find.byIcon(Icons.check), findsNWidgets(2));
+    // The snackbar sits above the dock, not over Log set.
+    final snackBottom = tester
+        .getBottomLeft(find.text('Set 2 removed from Squat'))
+        .dy;
+    expect(
+      snackBottom,
+      lessThanOrEqualTo(tester.getTopLeft(find.byType(LoggerDock)).dy),
+    );
+
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(_rows(tester), [(20, 5), (30, 5), (40, 5)]);
+    // Sets 1 and 3 are logged, at their places; set 2 is not.
+    expect(find.byIcon(Icons.check), findsNWidgets(2));
+    expect(find.text('Log set 2'), findsOneWidget);
+    expect(find.text('Remove set 2'), findsOneWidget);
+    expect(tester.getSize(find.byType(LoggerDock)).height, dockHeight);
+  });
+
+  testWidgets('+ Set copies the last set, Undo takes it out while unlogged', (
+    tester,
+  ) async {
+    await _pumpNewLog(tester, _legs(), const Size(400, 800));
+
+    expect(find.bySemanticsLabel('Add set to Squat'), findsOneWidget);
+    expect(tester.getSize(find.text('+ Set')).height, lessThan(48));
+    expect(
+      tester.getSize(find.widgetWithText(TextButton, '+ Set')).height,
+      greaterThanOrEqualTo(48),
+    );
+    await _selectRow(tester, 2);
+    await tester.enterText(_dockFields(tester)[0], '30');
+    await tester.pump();
+    await tester.tap(find.text('+ Set'));
+    await tester.pumpAndSettle();
+
+    expect(_rows(tester), [(20, 5), (30, 5), (30, 5)]);
+    expect(find.text('Set 3 added to Squat'), findsOneWidget);
+    // Not selected: the dock stays on set 2.
+    expect(find.text('Squat · set 2 of 3'), findsOneWidget);
+
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(_rows(tester), [(20, 5), (30, 5)]);
+
+    // Once the new set is logged there is nothing left to undo.
+    await tester.tap(find.text('+ Set'));
+    await tester.pumpAndSettle();
+    expect(find.text('Undo'), findsOneWidget);
+    for (final n in [2, 1, 3]) {
+      await tester.tap(find.text('Log set $n'));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('Undo'), findsNothing);
+    expect(_rows(tester), hasLength(3));
+  });
+
+  testWidgets('a refused value shows a pill and the dock keeps its height', (
+    tester,
+  ) async {
+    await _pumpNewLog(tester, _legs(), const Size(400, 800));
+    final height = tester.getSize(find.byType(LoggerDock)).height;
+    // The pill is the only place the sentence is shown.
+    Finder pill() => find.byWidgetPredicate(
+      (w) =>
+          w is Text &&
+          w.data == 'Enter a valid number' &&
+          w.style?.color == appTheme.colorScheme.onErrorContainer,
+    );
+
+    await tester.enterText(_dockFields(tester)[0], '');
+    await tester.tap(find.text('Log set 1'));
+    await tester.pumpAndSettle();
+
+    expect(pill(), findsOneWidget);
+    expect(find.text('Remove set 1'), findsNothing);
+    expect(tester.getSize(find.byType(LoggerDock)).height, height);
+
+    // A valid value takes the pill away.
+    await tester.enterText(_dockFields(tester)[0], '22');
+    await tester.pump();
+    expect(pill(), findsNothing);
+    expect(find.text('Remove set 1'), findsOneWidget);
+  });
+
+  testWidgets('dock numerals are 24 and shrink only when they do not fit', (
+    tester,
+  ) async {
+    Training withKgs(double kgs) => Training(
+      id: 1,
+      title: 'Legs',
+      exercises: [
+        Exercise(
+          id: 1,
+          exerciseNameId: 1,
+          exerciseName: 'Squat',
+          reps: 5,
+          kgs: kgs,
+          plannedSets: 2,
+        ),
+      ],
+    );
+    // The test font is as wide as it is tall, so a short value stands in.
+    double size(WidgetTester tester) =>
+        tester.widget<TextField>(_dockFields(tester)[0]).style!.fontSize!;
+
+    await _pumpNewLog(tester, withKgs(5), const Size(360, 700));
+    expect(size(tester), 24);
+    expect(
+      tester.widget<TextField>(_dockFields(tester)[0]).style!.fontWeight,
+      FontWeight.w700,
+    );
+
+    await tester.pumpWidget(const SizedBox());
+    await _pumpNewLog(tester, withKgs(1000.5), const Size(320, 700));
+    expect(size(tester), lessThan(24));
+  });
+
+  testWidgets('weights show the locale decimal separator', (tester) async {
+    final training = Training(
+      id: 1,
+      title: 'Legs',
+      exercises: [
+        Exercise(
+          id: 1,
+          exerciseNameId: 1,
+          exerciseName: 'Squat',
+          reps: 5,
+          kgs: 72.5,
+          plannedSets: 2,
+        ),
+      ],
+    );
+    await _pumpNewLog(
+      tester,
+      training,
+      const Size(400, 800),
+      locale: const Locale('it'),
+    );
+
+    // Rows and dock; typing either separator is read the same.
+    expect(find.textContaining('72,5'), findsNWidgets(3));
+    expect(find.text('72.5'), findsNothing);
+    await tester.enterText(_dockFields(tester)[0], '62.5');
+    await tester.pump();
+    expect(_rows(tester), [(62.5, 5), (62.5, 5)]);
+    expect(find.textContaining('62,5'), findsNWidgets(3));
   });
 }
