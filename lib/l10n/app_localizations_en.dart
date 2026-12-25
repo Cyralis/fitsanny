@@ -394,7 +394,5 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exportSaved => 'Database export saved';
 
   @override
-  String exportFailed(String message) {
-    return 'Export failed: $message';
-  }
+  String get exportFailed => 'Export failed. Please try again.';
 }

@@ -673,8 +673,8 @@ abstract class AppLocalizations {
   /// No description provided for @exportFailed.
   ///
   /// In en, this message translates to:
-  /// **'Export failed: {message}'**
-  String exportFailed(String message);
+  /// **'Export failed. Please try again.'**
+  String get exportFailed;
 }
 
 class _AppLocalizationsDelegate

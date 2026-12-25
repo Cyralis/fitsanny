@@ -253,12 +253,5 @@
   "exportData": "Export data",
   "exportDataHint": "Save a copy of your database",
   "exportSaved": "Database export saved",
-  "exportFailed": "Export failed: {message}",
-  "@exportFailed": {
-    "placeholders": {
-      "message": {
-        "type": "String"
-      }
-    }
-  }
+  "exportFailed": "Export failed. Please try again."
 }
