@@ -37,7 +37,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () {
                   HapticFeedback.selectionClick();
-                  context.push('/goals');
+                  context.push('/profile/goals');
                 },
               ),
             ],
