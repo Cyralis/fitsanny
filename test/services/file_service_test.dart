@@ -66,7 +66,10 @@ void main() {
       await txn.insert('item', {'name': 'c'});
     });
 
-    expect(await fileService.backupDatabase(database.path), isTrue);
+    expect(
+      await fileService.backupDatabase(database.path, database: database),
+      isTrue,
+    );
     await write;
 
     expect(await names('${backupDirectory.path}/fitsanny_backup.db'), [
@@ -120,6 +123,32 @@ void main() {
 
     expect(await names(copy.path), ['a']);
     expect(database.isOpen, isTrue);
+    await database.close();
+  });
+
+  test('backup and read leave the app database open', () async {
+    final database = await createDatabase('a');
+
+    await fileService.backupDatabase(database.path);
+    await fileService.readDatabase(database.path);
+    expect(database.isOpen, isTrue);
+
+    await fileService.backupDatabase(database.path, database: database);
+    await fileService.readDatabase(database.path, database: database);
+    expect(database.isOpen, isTrue);
+    expect(await database.query('item'), hasLength(1));
+    await database.close();
+  });
+
+  test('a copy opened by the service uses its own closed connection', () async {
+    final database = await createDatabase('a');
+    final backup = File('${backupDirectory.path}/fitsanny_backup.db');
+
+    expect(await fileService.backupDatabase(database.path), isTrue);
+    expect(await names(backup.path), ['a']);
+    // The shared instance is the one the app holds, still usable afterwards.
+    await database.insert('item', {'name': 'b'});
+    expect(await database.query('item'), hasLength(2));
     await database.close();
   });
 

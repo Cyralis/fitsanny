@@ -74,11 +74,15 @@ class ProfilePage extends StatelessWidget {
     final messenger = ScaffoldMessenger.of(context);
     final l10n = AppLocalizations.of(context)!;
     try {
-      final databasePath = await context.read<DatabaseCubit>().databasePath;
+      final databaseCubit = context.read<DatabaseCubit>();
+      final databasePath = await databaseCubit.databasePath;
       final fileService = FileService();
       final saved = await fileService.saveFile(
         'fitsanny_export_${DateTime.now().millisecondsSinceEpoch}.db',
-        await fileService.readDatabase(databasePath),
+        await fileService.readDatabase(
+          databasePath,
+          database: databaseCubit.database,
+        ),
       );
       if (saved) {
         messenger.showSnackBar(SnackBar(content: Text(l10n.exportSaved)));
