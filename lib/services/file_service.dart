@@ -63,7 +63,9 @@ class FileService {
     }
   }
 
-  Future<bool> backupDatabase(String databasePath) async {
+  /// Backs up the database at [databasePath]. Pass the app's open [database]
+  /// so the copy queues behind its in-flight writes; it is never closed here.
+  Future<bool> backupDatabase(String databasePath, {Database? database}) async {
     final backupDir = await getBackupDirectory();
     if (backupDir == null) return false;
 
@@ -77,7 +79,13 @@ class FileService {
       '${backupFile.path}.${DateTime.now().microsecondsSinceEpoch}.tmp',
     );
     try {
-      await _copyDatabase(databasePath, temporaryFile.path);
+      await _copyDatabase(databasePath, temporaryFile.path, database);
+      if (await backupFile.exists() && !await _hasTables(temporaryFile.path)) {
+        throw FileSystemException(
+          'Refusing to replace an existing backup with an empty database',
+          databasePath,
+        );
+      }
       await temporaryFile.rename(backupFile.path);
       return true;
     } finally {
@@ -85,31 +93,65 @@ class FileService {
     }
   }
 
+  /// Whether the database file at [path] contains at least one user table.
+  Future<bool> _hasTables(String path) async {
+    if (await File(path).length() == 0) return false;
+    final database = await openReadOnlyDatabase(path, singleInstance: false);
+    try {
+      final tables = await database.rawQuery(
+        "SELECT 1 FROM sqlite_master WHERE type = 'table' "
+        "AND name NOT LIKE 'sqlite_%' LIMIT 1",
+      );
+      return tables.isNotEmpty;
+    } finally {
+      await database.close();
+    }
+  }
+
   /// Bytes of a consistent copy of the database, for export.
-  Future<List<int>> readDatabase(String databasePath) async {
+  Future<List<int>> readDatabase(
+    String databasePath, {
+    Database? database,
+  }) async {
+    if (!await File(databasePath).exists()) {
+      throw FileSystemException('Database file does not exist', databasePath);
+    }
     final directory = await Directory.systemTemp.createTemp('fitsanny_export');
     try {
       final copy = '${directory.path}/fitsanny.db';
-      await _copyDatabase(databasePath, copy);
+      await _copyDatabase(databasePath, copy, database);
       return await File(copy).readAsBytes();
     } finally {
       await directory.delete(recursive: true);
     }
   }
 
-  Future<void> _copyDatabase(String databasePath, String targetPath) async {
-    // sqflite returns the app's already-open instance for this path, so the
-    // copy queues behind in-flight writes. Do not close it here.
-    final database = await openDatabase(databasePath);
+  /// Copies [databasePath] to [targetPath] with `VACUUM INTO`. Uses [database]
+  /// when given (owned by the caller, left open); otherwise opens a private
+  /// connection and closes it, never touching a shared instance.
+  Future<void> _copyDatabase(
+    String databasePath,
+    String targetPath,
+    Database? database,
+  ) async {
+    // A versionless openDatabase creates an empty file when none exists.
+    if (!await File(databasePath).exists()) {
+      throw FileSystemException('Database file does not exist', databasePath);
+    }
+    final owned = database == null;
+    final db =
+        database ?? await openDatabase(databasePath, singleInstance: false);
     try {
-      await database.execute('VACUUM INTO ?', [targetPath]);
+      await db.execute('VACUUM INTO ?', [targetPath]);
     } on DatabaseException catch (e) {
       if (!e.isSyntaxError()) rethrow;
       // SQLite < 3.27 (Android 10 and older): block writers while copying.
-      await database.transaction(
+      await db.transaction(
         (_) => File(databasePath).copy(targetPath),
         exclusive: true,
       );
+    } finally {
+      if (owned) await db.close();
     }
   }
 
