@@ -339,6 +339,7 @@
   },
   "goalDeltaRepsSame": "Same reps as last time",
   "profileTitle": "Profile",
+  "profileGoalsLabel": "Goals",
   "settingsTitle": "Settings",
   "languageLabel": "Language",
   "exportData": "Export data",

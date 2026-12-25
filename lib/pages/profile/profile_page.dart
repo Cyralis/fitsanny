@@ -9,6 +9,7 @@ import 'package:fitsanny/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -28,6 +29,20 @@ class _ProfilePageState extends State<ProfilePage> {
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.md),
         children: [
+          ListCard(
+            children: [
+              ListTile(
+                leading: const Icon(Icons.flag_outlined),
+                title: Text(l10n.profileGoalsLabel),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  context.push('/goals');
+                },
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
           Text(
             l10n.settingsTitle,
             style: Theme.of(
