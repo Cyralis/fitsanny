@@ -73,6 +73,11 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String goalSubtitleFreeWeight(int reps) {
+    return 'Peso libero × $reps rip.';
+  }
+
+  @override
   String get addGoalTitle => 'Aggiungi obiettivo';
 
   @override

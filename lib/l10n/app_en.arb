@@ -49,6 +49,14 @@
       }
     }
   },
+  "goalSubtitleFreeWeight": "Free weight × {reps} reps",
+  "@goalSubtitleFreeWeight": {
+    "placeholders": {
+      "reps": {
+        "type": "int"
+      }
+    }
+  },
   "addGoalTitle": "Add goal",
   "editGoalTitle": "Edit goal",
   "confirmDeleteGoalTitle": "Delete goal?",

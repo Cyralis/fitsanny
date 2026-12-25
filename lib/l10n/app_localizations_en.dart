@@ -79,6 +79,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String goalSubtitleFreeWeight(int reps) {
+    return 'Free weight × $reps reps';
+  }
+
+  @override
   String get addGoalTitle => 'Add goal';
 
   @override
