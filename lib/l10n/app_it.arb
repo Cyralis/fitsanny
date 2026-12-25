@@ -179,7 +179,7 @@
   "exportData": "Esporta dati",
   "exportDataHint": "Salva una copia del tuo database",
   "exportSaved": "Esportazione del database salvata",
-  "exportFailed": "Esportazione non riuscita: {message}",
+  "exportFailed": "Esportazione non riuscita. Riprova.",
   "homeUpNext": "Prossimo",
   "homeLastDone": "ultima volta il {date}",
   "homeNotDoneYet": "mai fatto",
