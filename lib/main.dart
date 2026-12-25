@@ -42,6 +42,7 @@ class MyApp extends StatelessWidget {
           } else if (state is ErrorDatabaseState) {
             return MaterialApp(
               theme: appTheme,
+              darkTheme: appDarkTheme,
               home: Scaffold(
                 body: Center(
                   child: Padding(
@@ -70,6 +71,7 @@ class MyApp extends StatelessWidget {
           } else {
             return MaterialApp(
               theme: appTheme,
+              darkTheme: appDarkTheme,
               home: const Scaffold(
                 body: Center(child: CircularProgressIndicator()),
               ),

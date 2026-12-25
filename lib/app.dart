@@ -18,6 +18,8 @@ class App extends StatelessWidget {
           debugShowCheckedModeBanner: false,
           title: 'Fit Sanny',
           theme: appTheme,
+          darkTheme: appDarkTheme,
+          themeMode: ThemeMode.system,
           routerConfig: router,
           locale: state.locale,
           localizationsDelegates: const [
