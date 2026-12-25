@@ -176,6 +176,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get logTooltip => 'Protokoll';
 
   @override
+  String get startLogTooltip => 'Protokoll starten';
+
+  @override
   String get goalsTooltip => 'Ziele';
 
   @override
@@ -408,7 +411,93 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get deleteGoal => 'Ziel löschen';
+
+  @override
+  String get goalWeightError =>
+      'Gib ein Gewicht von mindestens 0 kg ein. Nutze 0 kg für freies Gewicht.';
+
+  @override
+  String get goalRepsError => 'Gib die Wiederholungen als ganze Zahl ein.';
+
+  @override
+  String get goalProgressLabel => 'Fortschritt';
+
+  @override
+  String goalTargetLine(String target) {
+    return 'Ziel: $target';
+  }
+
+  @override
+  String goalLastLogged(String value, String date) {
+    return 'Zuletzt protokolliert: $value am $date';
+  }
+
+  @override
+  String goalLastLoggedNoDate(String value) {
+    return 'Zuletzt protokolliert: $value';
+  }
+
+  @override
+  String get goalNotLoggedYet => 'Noch nicht protokolliert';
+
+  @override
+  String get goalNotLoggedHint =>
+      'Protokolliere diese Übung, um hier deinen Fortschritt zu sehen.';
+
+  @override
+  String goalDeltaWeightUp(double kgs) {
+    final intl.NumberFormat kgsNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String kgsString = kgsNumberFormat.format(kgs);
+
+    return '+$kgsString kg zum letzten Mal';
+  }
+
+  @override
+  String goalDeltaWeightDown(double kgs) {
+    final intl.NumberFormat kgsNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String kgsString = kgsNumberFormat.format(kgs);
+
+    return '−$kgsString kg zum letzten Mal';
+  }
+
+  @override
+  String get goalDeltaWeightSame => 'Gleiches Gewicht wie beim letzten Mal';
+
+  @override
+  String goalDeltaRepsUp(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '+$count Wdh. zum letzten Mal',
+      one: '+$count Wdh. zum letzten Mal',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String goalDeltaRepsDown(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '−$count Wdh. zum letzten Mal',
+      one: '−$count Wdh. zum letzten Mal',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get goalDeltaRepsSame => 'Gleiche Wiederholungen wie beim letzten Mal';
+
+  @override
   String get profileTitle => 'Profil';
+
+  @override
+  String get profileGoalsLabel => 'Ziele';
 
   @override
   String get settingsTitle => 'Einstellungen';
@@ -426,9 +515,72 @@ class AppLocalizationsDe extends AppLocalizations {
   String get exportSaved => 'Datenbankexport gespeichert';
 
   @override
-  String exportFailed(String message) {
-    return 'Export fehlgeschlagen: $message';
+  String get exportFailed => 'Export fehlgeschlagen. Bitte versuche es erneut.';
+
+  @override
+  String get homeUpNext => 'Als Nächstes';
+
+  @override
+  String homeLastDone(String date) {
+    return 'zuletzt am $date';
   }
+
+  @override
+  String get homeNotDoneYet => 'noch nie gemacht';
+
+  @override
+  String homeExercisePreview(String names, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count weitere',
+      one: '1 weitere',
+    );
+    return '$names und $_temp0';
+  }
+
+  @override
+  String get homeChooseAnotherTraining => 'Anderes Training wählen';
+
+  @override
+  String get homeSinceLastTime => 'Seit dem letzten Mal';
+
+  @override
+  String homeVolumeLabel(String training, String date) {
+    return 'Volumen · $training, $date';
+  }
+
+  @override
+  String homeHeaviestSetLabel(String exercise) {
+    return 'Schwerster Satz · $exercise';
+  }
+
+  @override
+  String homeDeltaVsLastTime(String delta) {
+    return '$delta kg zum letzten Mal';
+  }
+
+  @override
+  String get homeDeltaSameAsLastTime => 'Wie beim letzten Mal';
+
+  @override
+  String get homeGoalsTitle => 'Ziele';
+
+  @override
+  String get homeSeeAll => 'Alle anzeigen';
+
+  @override
+  String homeGoalDeltaKg(String delta) {
+    return '$delta kg in 30 Tagen';
+  }
+
+  @override
+  String homeGoalDeltaReps(String delta) {
+    return '$delta Wdh. in 30 Tagen';
+  }
+
+  @override
+  String get homeGoalDeltaSame => 'Wie vor 30 Tagen';
 
   @override
   String setsLoggedProgress(int logged, int total) {

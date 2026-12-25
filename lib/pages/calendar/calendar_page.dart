@@ -278,8 +278,7 @@ class _CalendarViewState extends State<_CalendarView> {
                           title: Text(log.trainingName ?? l10n.unknownTraining),
                           subtitle: Text(
                             [
-                              if (log.createdAt != null)
-                                DateFormat.Hm(locale).format(log.createdAt!),
+                              DateFormat.Hm(locale).format(log.createdAt),
                               l10n.setsCount(log.sets.length),
                             ].join(' · '),
                           ),

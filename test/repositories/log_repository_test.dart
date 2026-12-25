@@ -110,6 +110,56 @@ void main() {
     }
   });
 
+  test('updateLog keeps the log visible to date queries', () async {
+    final logId = await insertLogWithSet('2024-06-10T10:00:00');
+    final existing = (await logRepository.getLogsBetween(
+      DateTime(2024, 6, 1),
+      DateTime(2024, 6, 30),
+    )).single;
+
+    await logRepository.updateLog(existing.copyWith(sets: existing.sets));
+
+    final logs = await logRepository.getLogsBetween(
+      DateTime(2024, 6, 1),
+      DateTime(2024, 6, 30),
+    );
+    expect(logs.map((log) => log.id), [logId]);
+    expect(logs.single.createdAt, DateTime(2024, 6, 10, 10));
+  });
+
+  test(
+    'updateLog never writes NULL created_at for a legacy NULL row',
+    () async {
+      final trainingId = await database.insert(
+        getDatabaseTable(DatabaseTablesEnum.training),
+        {'title': 'Legacy'},
+      );
+      final logId = await database.insert(
+        getDatabaseTable(DatabaseTablesEnum.log),
+        {'training_id': trainingId, 'created_at': null},
+      );
+      final before = DateTime.now();
+
+      await logRepository.updateLog(
+        Log(
+          id: logId,
+          trainingId: trainingId,
+          sets: const [],
+          createdAt: before,
+        ),
+      );
+
+      final row = (await database.query(
+        getDatabaseTable(DatabaseTablesEnum.log),
+        where: 'id = ?',
+        whereArgs: [logId],
+      )).single;
+      expect(row['created_at'], isNotNull);
+      final logs = await logRepository.getLogsForDay(before);
+      expect(logs.map((log) => log.id), [logId]);
+    },
+  );
+
   test(
     'getLatestSetForExercise returns set correctly linked via ExerciseName',
     () async {
@@ -328,6 +378,71 @@ void main() {
     },
   );
 
+  test(
+    'getRecentLoggedSets returns the last set of each log, newest first',
+    () async {
+      final benchId = await database.insert(
+        getDatabaseTable(DatabaseTablesEnum.exerciseName),
+        {'name': 'Bench Press'},
+      );
+      final squatId = await database.insert(
+        getDatabaseTable(DatabaseTablesEnum.exerciseName),
+        {'name': 'Squat'},
+      );
+      final benchExercise = await database.insert(
+        getDatabaseTable(DatabaseTablesEnum.exercise),
+        {'exercise_name_id': benchId, 'reps': 0, 'kgs': 0.0},
+      );
+      final squatExercise = await database.insert(
+        getDatabaseTable(DatabaseTablesEnum.exercise),
+        {'exercise_name_id': squatId, 'reps': 0, 'kgs': 0.0},
+      );
+      final trainingId = await database.insert(
+        getDatabaseTable(DatabaseTablesEnum.training),
+        {'title': 'Push'},
+      );
+      // Oldest first. Each log has two bench sets; the second one counts.
+      for (final entry in [
+        ('2024-06-01T10:00:00', 55.0),
+        ('2024-06-08T10:00:00', 57.5),
+        ('2024-06-15T10:00:00', 60.0),
+      ]) {
+        final logId = await database.insert(
+          getDatabaseTable(DatabaseTablesEnum.log),
+          {'training_id': trainingId, 'created_at': entry.$1},
+        );
+        for (final kgs in [entry.$2 - 5, entry.$2]) {
+          await database.insert(getDatabaseTable(DatabaseTablesEnum.set), {
+            'exercise_id': benchExercise,
+            'log_id': logId,
+            'reps': 8,
+            'kgs': kgs,
+          });
+        }
+        // Another exercise logged after the bench sets must not count.
+        await database.insert(getDatabaseTable(DatabaseTablesEnum.set), {
+          'exercise_id': squatExercise,
+          'log_id': logId,
+          'reps': 5,
+          'kgs': 100.0,
+        });
+      }
+
+      final recent = await logRepository.getRecentLoggedSets(benchId);
+
+      expect(recent.map((logged) => logged.set.kgs), [60.0, 57.5]);
+      expect(recent.first.date, DateTime(2024, 6, 15, 10));
+      expect(
+        recent.first.set,
+        (await logRepository.getLatestSetForExercise(benchId)),
+      );
+
+      final all = await logRepository.getRecentLoggedSets(benchId, limit: 5);
+      expect(all.map((logged) => logged.set.kgs), [60.0, 57.5, 55.0]);
+      expect(await logRepository.getRecentLoggedSets(9999), isEmpty);
+    },
+  );
+
   group('exercises added during a log', () {
     Future<int> insertTraining() => database.insert(
       getDatabaseTable(DatabaseTablesEnum.training),
@@ -383,13 +498,19 @@ void main() {
         logRepository.insertLogs([
           Log(
             trainingId: trainingId,
+            createdAt: DateTime(2026, 12, 20),
             sets: [
               Set(exerciseId: -dipsId, reps: 12, kgs: 0),
               Set(exerciseId: -dipsId, reps: 10, kgs: 0),
             ],
           ),
           // Same id as the first log: the insert fails, the transaction ends.
-          Log(trainingId: trainingId, id: 1, sets: const []),
+          Log(
+            trainingId: trainingId,
+            id: 1,
+            createdAt: DateTime(2026, 12, 20),
+            sets: const [],
+          ),
         ]),
         throwsA(anything),
       );

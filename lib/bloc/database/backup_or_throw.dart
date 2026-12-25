@@ -8,6 +8,7 @@ Future<void> backupOrThrow(
 ) async {
   final backedUp = await fileService.backupDatabase(
     await databaseCubit.databasePath,
+    database: databaseCubit.database,
   );
   if (!backedUp) throw StateError('Backup storage is unavailable');
 }

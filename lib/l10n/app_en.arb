@@ -105,6 +105,7 @@
   "homeTooltip": "Home",
   "trainingTooltip": "Training",
   "logTooltip": "Log",
+  "startLogTooltip": "Start log",
   "goalsTooltip": "Goals",
   "pleaseChooseTraining": "Choose a training first",
   "goalTypeLabel": "Goal type",
@@ -268,20 +269,153 @@
       }
     }
   },
+  "deleteGoal": "Delete goal",
+  "goalWeightError": "Enter a weight of 0 kg or more. Use 0 kg for free weight.",
+  "goalRepsError": "Enter the reps as a whole number.",
+  "goalProgressLabel": "Progress",
+  "goalTargetLine": "Target: {target}",
+  "@goalTargetLine": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "goalLastLogged": "Last logged: {value} on {date}",
+  "@goalLastLogged": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "goalLastLoggedNoDate": "Last logged: {value}",
+  "@goalLastLoggedNoDate": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "goalNotLoggedYet": "Not logged yet",
+  "goalNotLoggedHint": "Log this exercise to see your progress here.",
+  "goalDeltaWeightUp": "+{kgs} kg vs last time",
+  "@goalDeltaWeightUp": {
+    "placeholders": {
+      "kgs": {
+        "type": "double",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "goalDeltaWeightDown": "−{kgs} kg vs last time",
+  "@goalDeltaWeightDown": {
+    "placeholders": {
+      "kgs": {
+        "type": "double",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "goalDeltaWeightSame": "Same weight as last time",
+  "goalDeltaRepsUp": "{count, plural, one{+{count} rep vs last time} other{+{count} reps vs last time}}",
+  "@goalDeltaRepsUp": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "goalDeltaRepsDown": "{count, plural, one{−{count} rep vs last time} other{−{count} reps vs last time}}",
+  "@goalDeltaRepsDown": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "goalDeltaRepsSame": "Same reps as last time",
   "profileTitle": "Profile",
+  "profileGoalsLabel": "Goals",
   "settingsTitle": "Settings",
   "languageLabel": "Language",
   "exportData": "Export data",
   "exportDataHint": "Save a copy of your database",
   "exportSaved": "Database export saved",
-  "exportFailed": "Export failed: {message}",
-  "@exportFailed": {
+  "exportFailed": "Export failed. Please try again.",
+  "homeUpNext": "Up next",
+  "homeLastDone": "last done {date}",
+  "@homeLastDone": {
     "placeholders": {
-      "message": {
+      "date": {
         "type": "String"
       }
     }
   },
+  "homeNotDoneYet": "not done yet",
+  "homeExercisePreview": "{names} and {count, plural, one{1 more} other{{count} more}}",
+  "@homeExercisePreview": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeChooseAnotherTraining": "Choose another training",
+  "homeSinceLastTime": "Since last time",
+  "homeVolumeLabel": "Volume · {training}, {date}",
+  "@homeVolumeLabel": {
+    "placeholders": {
+      "training": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "homeHeaviestSetLabel": "Heaviest set · {exercise}",
+  "@homeHeaviestSetLabel": {
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      }
+    }
+  },
+  "homeDeltaVsLastTime": "{delta} kg vs last time",
+  "@homeDeltaVsLastTime": {
+    "placeholders": {
+      "delta": {
+        "type": "String"
+      }
+    }
+  },
+  "homeDeltaSameAsLastTime": "Same as last time",
+  "homeGoalsTitle": "Goals",
+  "homeSeeAll": "See all",
+  "homeGoalDeltaKg": "{delta} kg in 30 days",
+  "@homeGoalDeltaKg": {
+    "placeholders": {
+      "delta": {
+        "type": "String"
+      }
+    }
+  },
+  "homeGoalDeltaReps": "{delta} reps in 30 days",
+  "@homeGoalDeltaReps": {
+    "placeholders": {
+      "delta": {
+        "type": "String"
+      }
+    }
+  },
+  "homeGoalDeltaSame": "Same as 30 days ago",
   "setsLoggedProgress": "{logged} of {total} sets logged",
   "@setsLoggedProgress": {
     "placeholders": {

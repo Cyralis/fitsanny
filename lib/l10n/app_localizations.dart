@@ -370,6 +370,12 @@ abstract class AppLocalizations {
   /// **'Log'**
   String get logTooltip;
 
+  /// No description provided for @startLogTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Start log'**
+  String get startLogTooltip;
+
   /// No description provided for @goalsTooltip.
   ///
   /// In en, this message translates to:
@@ -676,11 +682,107 @@ abstract class AppLocalizations {
   /// **'Log saved, but the backup failed: {message}'**
   String logSavedBackupFailed(String message);
 
+  /// No description provided for @deleteGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete goal'**
+  String get deleteGoal;
+
+  /// No description provided for @goalWeightError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a weight of 0 kg or more. Use 0 kg for free weight.'**
+  String get goalWeightError;
+
+  /// No description provided for @goalRepsError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the reps as a whole number.'**
+  String get goalRepsError;
+
+  /// No description provided for @goalProgressLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress'**
+  String get goalProgressLabel;
+
+  /// No description provided for @goalTargetLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Target: {target}'**
+  String goalTargetLine(String target);
+
+  /// No description provided for @goalLastLogged.
+  ///
+  /// In en, this message translates to:
+  /// **'Last logged: {value} on {date}'**
+  String goalLastLogged(String value, String date);
+
+  /// No description provided for @goalLastLoggedNoDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Last logged: {value}'**
+  String goalLastLoggedNoDate(String value);
+
+  /// No description provided for @goalNotLoggedYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not logged yet'**
+  String get goalNotLoggedYet;
+
+  /// No description provided for @goalNotLoggedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Log this exercise to see your progress here.'**
+  String get goalNotLoggedHint;
+
+  /// No description provided for @goalDeltaWeightUp.
+  ///
+  /// In en, this message translates to:
+  /// **'+{kgs} kg vs last time'**
+  String goalDeltaWeightUp(double kgs);
+
+  /// No description provided for @goalDeltaWeightDown.
+  ///
+  /// In en, this message translates to:
+  /// **'−{kgs} kg vs last time'**
+  String goalDeltaWeightDown(double kgs);
+
+  /// No description provided for @goalDeltaWeightSame.
+  ///
+  /// In en, this message translates to:
+  /// **'Same weight as last time'**
+  String get goalDeltaWeightSame;
+
+  /// No description provided for @goalDeltaRepsUp.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{+{count} rep vs last time} other{+{count} reps vs last time}}'**
+  String goalDeltaRepsUp(int count);
+
+  /// No description provided for @goalDeltaRepsDown.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{−{count} rep vs last time} other{−{count} reps vs last time}}'**
+  String goalDeltaRepsDown(int count);
+
+  /// No description provided for @goalDeltaRepsSame.
+  ///
+  /// In en, this message translates to:
+  /// **'Same reps as last time'**
+  String get goalDeltaRepsSame;
+
   /// No description provided for @profileTitle.
   ///
   /// In en, this message translates to:
   /// **'Profile'**
   String get profileTitle;
+
+  /// No description provided for @profileGoalsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Goals'**
+  String get profileGoalsLabel;
 
   /// No description provided for @settingsTitle.
   ///
@@ -715,8 +817,98 @@ abstract class AppLocalizations {
   /// No description provided for @exportFailed.
   ///
   /// In en, this message translates to:
-  /// **'Export failed: {message}'**
-  String exportFailed(String message);
+  /// **'Export failed. Please try again.'**
+  String get exportFailed;
+
+  /// No description provided for @homeUpNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Up next'**
+  String get homeUpNext;
+
+  /// No description provided for @homeLastDone.
+  ///
+  /// In en, this message translates to:
+  /// **'last done {date}'**
+  String homeLastDone(String date);
+
+  /// No description provided for @homeNotDoneYet.
+  ///
+  /// In en, this message translates to:
+  /// **'not done yet'**
+  String get homeNotDoneYet;
+
+  /// No description provided for @homeExercisePreview.
+  ///
+  /// In en, this message translates to:
+  /// **'{names} and {count, plural, one{1 more} other{{count} more}}'**
+  String homeExercisePreview(String names, int count);
+
+  /// No description provided for @homeChooseAnotherTraining.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose another training'**
+  String get homeChooseAnotherTraining;
+
+  /// No description provided for @homeSinceLastTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Since last time'**
+  String get homeSinceLastTime;
+
+  /// No description provided for @homeVolumeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Volume · {training}, {date}'**
+  String homeVolumeLabel(String training, String date);
+
+  /// No description provided for @homeHeaviestSetLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Heaviest set · {exercise}'**
+  String homeHeaviestSetLabel(String exercise);
+
+  /// No description provided for @homeDeltaVsLastTime.
+  ///
+  /// In en, this message translates to:
+  /// **'{delta} kg vs last time'**
+  String homeDeltaVsLastTime(String delta);
+
+  /// No description provided for @homeDeltaSameAsLastTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Same as last time'**
+  String get homeDeltaSameAsLastTime;
+
+  /// No description provided for @homeGoalsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Goals'**
+  String get homeGoalsTitle;
+
+  /// No description provided for @homeSeeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'See all'**
+  String get homeSeeAll;
+
+  /// No description provided for @homeGoalDeltaKg.
+  ///
+  /// In en, this message translates to:
+  /// **'{delta} kg in 30 days'**
+  String homeGoalDeltaKg(String delta);
+
+  /// No description provided for @homeGoalDeltaReps.
+  ///
+  /// In en, this message translates to:
+  /// **'{delta} reps in 30 days'**
+  String homeGoalDeltaReps(String delta);
+
+  /// No description provided for @homeGoalDeltaSame.
+  ///
+  /// In en, this message translates to:
+  /// **'Same as 30 days ago'**
+  String get homeGoalDeltaSame;
 
   /// No description provided for @setsLoggedProgress.
   ///

@@ -9,9 +9,17 @@ import 'package:fitsanny/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
-class ProfilePage extends StatelessWidget {
+class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
+
+  @override
+  State<ProfilePage> createState() => _ProfilePageState();
+}
+
+class _ProfilePageState extends State<ProfilePage> {
+  bool _exporting = false;
 
   @override
   Widget build(BuildContext context) {
@@ -21,6 +29,20 @@ class ProfilePage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.md),
         children: [
+          ListCard(
+            children: [
+              ListTile(
+                leading: const Icon(Icons.flag_outlined),
+                title: Text(l10n.profileGoalsLabel),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  context.push('/goals');
+                },
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
           Text(
             l10n.settingsTitle,
             style: Theme.of(
@@ -57,11 +79,20 @@ class ProfilePage extends StatelessWidget {
               ListTile(
                 title: Text(l10n.exportData),
                 subtitle: Text(l10n.exportDataHint),
-                trailing: const Icon(Icons.download),
-                onTap: () {
-                  HapticFeedback.selectionClick();
-                  _exportDatabase(context);
-                },
+                enabled: !_exporting,
+                trailing: _exporting
+                    ? const SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.download),
+                onTap: _exporting
+                    ? null
+                    : () {
+                        HapticFeedback.selectionClick();
+                        _exportDatabase(context);
+                      },
               ),
             ],
           ),
@@ -73,18 +104,25 @@ class ProfilePage extends StatelessWidget {
   Future<void> _exportDatabase(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
     final l10n = AppLocalizations.of(context)!;
+    setState(() => _exporting = true);
     try {
-      final databasePath = await context.read<DatabaseCubit>().databasePath;
+      final databaseCubit = context.read<DatabaseCubit>();
+      final databasePath = await databaseCubit.databasePath;
       final fileService = FileService();
       final saved = await fileService.saveFile(
         'fitsanny_export_${DateTime.now().millisecondsSinceEpoch}.db',
-        await fileService.readDatabase(databasePath),
+        await fileService.readDatabase(
+          databasePath,
+          database: databaseCubit.database,
+        ),
       );
       if (saved) {
         messenger.showSnackBar(SnackBar(content: Text(l10n.exportSaved)));
       }
-    } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.exportFailed('$e'))));
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.exportFailed)));
+    } finally {
+      if (mounted) setState(() => _exporting = false);
     }
   }
 }

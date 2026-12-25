@@ -67,8 +67,7 @@ class _LoggerHomeState extends State<LoggerHome> {
                             ),
                             subtitle: Text(
                               [
-                                if (log.createdAt != null)
-                                  date.format(log.createdAt!),
+                                date.format(log.createdAt),
                                 l10n.setsCount(log.sets.length),
                               ].join(' · '),
                             ),
