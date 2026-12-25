@@ -214,6 +214,18 @@ abstract class AppLocalizations {
   /// **'Edit goal'**
   String get editGoalTitle;
 
+  /// No description provided for @confirmDeleteGoalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete goal?'**
+  String get confirmDeleteGoalTitle;
+
+  /// No description provided for @confirmDeleteGoalMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This goal will be removed. This cannot be undone.'**
+  String get confirmDeleteGoalMessage;
+
   /// No description provided for @exerciseLabel.
   ///
   /// In en, this message translates to:

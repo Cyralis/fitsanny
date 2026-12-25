@@ -51,6 +51,8 @@
   },
   "addGoalTitle": "Add goal",
   "editGoalTitle": "Edit goal",
+  "confirmDeleteGoalTitle": "Delete goal?",
+  "confirmDeleteGoalMessage": "This goal will be removed. This cannot be undone.",
   "exerciseLabel": "Exercise",
   "targetRepsLabel": "Target reps",
   "targetKgsLabel": "Target weight (kg)",

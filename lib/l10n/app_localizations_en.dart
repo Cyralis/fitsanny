@@ -85,6 +85,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get editGoalTitle => 'Edit goal';
 
   @override
+  String get confirmDeleteGoalTitle => 'Delete goal?';
+
+  @override
+  String get confirmDeleteGoalMessage =>
+      'This goal will be removed. This cannot be undone.';
+
+  @override
   String get exerciseLabel => 'Exercise';
 
   @override
