@@ -177,6 +177,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get reorderExerciseTooltip => 'Übung neu anordnen';
 
   @override
+  String get deleteExerciseTitle => 'Übung löschen?';
+
+  @override
+  String get deleteExerciseMessage =>
+      'Diese Übung wird aus dem Training entfernt.';
+
+  @override
   String get calendarTooltip => 'Kalender';
 
   @override

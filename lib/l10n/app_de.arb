@@ -47,6 +47,8 @@
   "goalTypeWeight": "Gewicht",
   "setsLabel": "Sätze",
   "reorderExerciseTooltip": "Übung neu anordnen",
+  "deleteExerciseTitle": "Übung löschen?",
+  "deleteExerciseMessage": "Diese Übung wird aus dem Training entfernt.",
   "calendarTooltip": "Kalender",
   "calendarTitle": "Leistungskalender",
   "previousMonthTooltip": "Vorheriger Monat",

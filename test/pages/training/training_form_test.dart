@@ -168,6 +168,13 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(firstDeleteButton);
     await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text('Delete'),
+      ),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Save'));
     await tester.pump();
 

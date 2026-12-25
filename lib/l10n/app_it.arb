@@ -47,6 +47,8 @@
   "goalTypeWeight": "Peso",
   "setsLabel": "Serie",
   "reorderExerciseTooltip": "Riordina esercizio",
+  "deleteExerciseTitle": "Eliminare l'esercizio?",
+  "deleteExerciseMessage": "Questo esercizio verrà rimosso dall'allenamento.",
   "calendarTooltip": "Calendario",
   "calendarTitle": "Calendario delle prestazioni",
   "previousMonthTooltip": "Mese precedente",

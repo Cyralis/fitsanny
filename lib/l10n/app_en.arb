@@ -93,6 +93,8 @@
   "goalTypeWeight": "Weight",
   "setsLabel": "Sets",
   "reorderExerciseTooltip": "Reorder exercise",
+  "deleteExerciseTitle": "Delete exercise?",
+  "deleteExerciseMessage": "This exercise will be removed from the training.",
   "calendarTooltip": "Calendar",
   "calendarTitle": "Performance calendar",
   "previousMonthTooltip": "Previous month",
