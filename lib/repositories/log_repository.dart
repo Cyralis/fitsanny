@@ -1,6 +1,7 @@
 import 'package:fitsanny/model/log.dart';
 import 'package:fitsanny/model/performance.dart';
 import 'package:fitsanny/model/set.dart';
+import 'package:fitsanny/model/since_last_time.dart';
 import 'package:fitsanny/utils/database_constants.dart';
 import 'package:fitsanny/utils/logs_utils.dart';
 import 'package:sqflite/sqflite.dart';
@@ -302,7 +303,124 @@ class LogRepository {
     return rows.map(Set.fromMap).toList();
   }
 
-  Future<Set?> getLatestSetForExercise(int exerciseNameId) async {
+  /// When each training was last logged. Trainings never logged are absent.
+  Future<Map<int, DateTime>> getLastDoneByTraining() async {
+    final rows = await _database.rawQuery('''
+      SELECT training_id, created_at
+      FROM ${getDatabaseTable(DatabaseTablesEnum.log)}
+      WHERE created_at IS NOT NULL AND training_id IS NOT NULL
+    ''');
+    final lastDone = <int, DateTime>{};
+    for (final row in rows) {
+      final date = DateTime.tryParse(row['created_at'] as String);
+      final id = row['training_id'] as int;
+      if (date != null &&
+          (lastDone[id] == null || date.isAfter(lastDone[id]!))) {
+        lastDone[id] = date;
+      }
+    }
+    return lastDone;
+  }
+
+  /// The latest log that has sets, against the log before it for the same
+  /// training. Null when nothing is logged yet.
+  Future<SinceLastTime?> getSinceLastTime() async {
+    final logTable = getDatabaseTable(DatabaseTablesEnum.log);
+    final setTable = getDatabaseTable(DatabaseTablesEnum.set);
+    final latest = await _database.rawQuery('''
+      SELECT l.id, l.training_id, l.created_at, t.title
+      FROM $logTable l
+      LEFT JOIN ${getDatabaseTable(DatabaseTablesEnum.training)} t
+        ON t.id = l.training_id
+      WHERE l.created_at IS NOT NULL
+        AND EXISTS (SELECT 1 FROM $setTable s WHERE s.log_id = l.id)
+      ORDER BY julianday(l.created_at) DESC, l.id DESC
+      LIMIT 1
+    ''');
+    if (latest.isEmpty) return null;
+    final row = latest.first;
+    final logId = row['id'] as int;
+    final createdAt = row['created_at'] as String;
+
+    final previous = await _database.rawQuery(
+      '''
+      SELECT l.id
+      FROM $logTable l
+      WHERE l.training_id = ?
+        AND l.id != ?
+        AND l.created_at IS NOT NULL
+        AND (julianday(l.created_at) < julianday(?)
+          OR (julianday(l.created_at) = julianday(?) AND l.id < ?))
+        AND EXISTS (SELECT 1 FROM $setTable s WHERE s.log_id = l.id)
+      ORDER BY julianday(l.created_at) DESC, l.id DESC
+      LIMIT 1
+      ''',
+      [row['training_id'], logId, createdAt, createdAt, logId],
+    );
+
+    final current = await _setsWithNames(logId);
+    final before = previous.isEmpty
+        ? null
+        : await _setsWithNames(previous.first['id'] as int);
+
+    double volumeOf(List<_NamedSet> sets) =>
+        sets.fold(0.0, (sum, set) => sum + set.kgs * set.reps);
+    _NamedSet heaviestOf(Iterable<_NamedSet> sets) => sets.reduce(
+      (a, b) => b.kgs > a.kgs || (b.kgs == a.kgs && b.reps > a.reps) ? b : a,
+    );
+
+    final heaviest = heaviestOf(current);
+    double? heaviestDelta;
+    if (before != null && heaviest.exerciseNameId != null) {
+      final same = before.where(
+        (set) => set.exerciseNameId == heaviest.exerciseNameId,
+      );
+      if (same.isNotEmpty) heaviestDelta = heaviest.kgs - heaviestOf(same).kgs;
+    }
+
+    return SinceLastTime(
+      trainingName: row['title'] as String?,
+      date: DateTime.tryParse(createdAt),
+      volume: volumeOf(current),
+      volumeDelta: before == null ? null : volumeOf(current) - volumeOf(before),
+      heaviestExerciseName: heaviest.exerciseName,
+      heaviestKgs: heaviest.kgs,
+      heaviestReps: heaviest.reps,
+      heaviestDelta: heaviestDelta,
+    );
+  }
+
+  Future<List<_NamedSet>> _setsWithNames(int logId) async {
+    final rows = await _database.rawQuery(
+      '''
+      SELECT s.reps, s.kgs, e.exercise_name_id, en.name
+      FROM ${getDatabaseTable(DatabaseTablesEnum.set)} s
+      LEFT JOIN ${getDatabaseTable(DatabaseTablesEnum.exercise)} e
+        ON e.id = s.exercise_id
+      LEFT JOIN ${getDatabaseTable(DatabaseTablesEnum.exerciseName)} en
+        ON en.id = e.exercise_name_id
+      WHERE s.log_id = ?
+      ORDER BY s.id
+      ''',
+      [logId],
+    );
+    return [
+      for (final row in rows)
+        _NamedSet(
+          reps: (row['reps'] as num?)?.toInt() ?? 0,
+          kgs: (row['kgs'] as num?)?.toDouble() ?? 0,
+          exerciseNameId: row['exercise_name_id'] as int?,
+          exerciseName: row['name'] as String?,
+        ),
+    ];
+  }
+
+  /// The latest set for an exercise, or, when [asOf] is given, the latest one
+  /// logged on or before that moment.
+  Future<Set?> getLatestSetForExercise(
+    int exerciseNameId, {
+    DateTime? asOf,
+  }) async {
     final rows = await _database.rawQuery(
       '''
     SELECT
@@ -319,11 +437,12 @@ class LogRepository {
       ${getDatabaseTable(DatabaseTablesEnum.exercise)} e ON s.exercise_id = e.id
     WHERE
       e.exercise_name_id = ?
+      ${asOf == null ? '' : 'AND julianday(l.created_at) <= julianday(?)'}
     ORDER BY
       julianday(l.created_at) DESC, l.id DESC, s.id DESC
     LIMIT 1
     ''',
-      [exerciseNameId],
+      [exerciseNameId, if (asOf != null) asOf.toIso8601String()],
     );
 
     if (rows.isNotEmpty) {
@@ -394,4 +513,19 @@ class LogRepository {
       }
     });
   }
+}
+
+/// A set with the name of its exercise, for comparing logs.
+class _NamedSet {
+  const _NamedSet({
+    required this.reps,
+    required this.kgs,
+    required this.exerciseNameId,
+    required this.exerciseName,
+  });
+
+  final int reps;
+  final double kgs;
+  final int? exerciseNameId;
+  final String? exerciseName;
 }

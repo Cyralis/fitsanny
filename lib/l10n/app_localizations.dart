@@ -819,6 +819,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Export failed. Please try again.'**
   String get exportFailed;
+
+  /// No description provided for @homeUpNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Up next'**
+  String get homeUpNext;
+
+  /// No description provided for @homeLastDone.
+  ///
+  /// In en, this message translates to:
+  /// **'last done {date}'**
+  String homeLastDone(String date);
+
+  /// No description provided for @homeNotDoneYet.
+  ///
+  /// In en, this message translates to:
+  /// **'not done yet'**
+  String get homeNotDoneYet;
+
+  /// No description provided for @homeExercisePreview.
+  ///
+  /// In en, this message translates to:
+  /// **'{names} and {count, plural, one{1 more} other{{count} more}}'**
+  String homeExercisePreview(String names, int count);
+
+  /// No description provided for @homeChooseAnotherTraining.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose another training'**
+  String get homeChooseAnotherTraining;
+
+  /// No description provided for @homeSinceLastTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Since last time'**
+  String get homeSinceLastTime;
+
+  /// No description provided for @homeVolumeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Volume · {training}, {date}'**
+  String homeVolumeLabel(String training, String date);
+
+  /// No description provided for @homeHeaviestSetLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Heaviest set · {exercise}'**
+  String homeHeaviestSetLabel(String exercise);
+
+  /// No description provided for @homeDeltaVsLastTime.
+  ///
+  /// In en, this message translates to:
+  /// **'{delta} kg vs last time'**
+  String homeDeltaVsLastTime(String delta);
+
+  /// No description provided for @homeDeltaSameAsLastTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Same as last time'**
+  String get homeDeltaSameAsLastTime;
+
+  /// No description provided for @homeGoalsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Goals'**
+  String get homeGoalsTitle;
+
+  /// No description provided for @homeSeeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'See all'**
+  String get homeSeeAll;
+
+  /// No description provided for @homeGoalDeltaKg.
+  ///
+  /// In en, this message translates to:
+  /// **'{delta} kg in 30 days'**
+  String homeGoalDeltaKg(String delta);
+
+  /// No description provided for @homeGoalDeltaReps.
+  ///
+  /// In en, this message translates to:
+  /// **'{delta} reps in 30 days'**
+  String homeGoalDeltaReps(String delta);
+
+  /// No description provided for @homeGoalDeltaSame.
+  ///
+  /// In en, this message translates to:
+  /// **'Same as 30 days ago'**
+  String get homeGoalDeltaSame;
 }
 
 class _AppLocalizationsDelegate

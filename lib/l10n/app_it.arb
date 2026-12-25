@@ -180,5 +180,20 @@
   "exportData": "Esporta dati",
   "exportDataHint": "Salva una copia del tuo database",
   "exportSaved": "Esportazione del database salvata",
-  "exportFailed": "Esportazione non riuscita. Riprova."
+  "exportFailed": "Esportazione non riuscita. Riprova.",
+  "homeUpNext": "Prossimo",
+  "homeLastDone": "ultima volta il {date}",
+  "homeNotDoneYet": "mai fatto",
+  "homeExercisePreview": "{names} e {count, plural, one{un altro} other{altri {count}}}",
+  "homeChooseAnotherTraining": "Scegli un altro allenamento",
+  "homeSinceLastTime": "Dall'ultima volta",
+  "homeVolumeLabel": "Volume · {training}, {date}",
+  "homeHeaviestSetLabel": "Serie più pesante · {exercise}",
+  "homeDeltaVsLastTime": "{delta} kg rispetto all'ultima volta",
+  "homeDeltaSameAsLastTime": "Come l'ultima volta",
+  "homeGoalsTitle": "Obiettivi",
+  "homeSeeAll": "Mostra tutti",
+  "homeGoalDeltaKg": "{delta} kg in 30 giorni",
+  "homeGoalDeltaReps": "{delta} rip. in 30 giorni",
+  "homeGoalDeltaSame": "Come 30 giorni fa"
 }
