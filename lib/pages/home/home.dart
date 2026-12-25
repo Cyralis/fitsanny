@@ -208,7 +208,7 @@ class _UpNextCard extends StatelessWidget {
               onPressed: () {
                 HapticFeedback.mediumImpact();
                 context.read<LoggerCubit>().chooseTraining(training);
-                context.go('/log/new');
+                context.push('/log/new');
               },
               child: Text(l10n.startLogTooltip),
             ),

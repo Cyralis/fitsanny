@@ -74,7 +74,7 @@ class _LoggerHomeState extends State<LoggerHome> {
                             trailing: const Icon(Icons.chevron_right),
                             onTap: () {
                               HapticFeedback.selectionClick();
-                              context.go('/log/edit', extra: log);
+                              context.push('/log/edit', extra: log);
                             },
                           ),
                       ],
@@ -100,7 +100,7 @@ class _LoggerHomeState extends State<LoggerHome> {
                   SnackBar(content: Text(l10n.pleaseChooseTraining)),
                 );
               } else {
-                context.go('/log/new');
+                context.push('/log/new');
               }
             },
             child: const Icon(Icons.add),

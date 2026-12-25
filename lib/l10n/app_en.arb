@@ -465,5 +465,44 @@
         "type": "String"
       }
     }
+  },
+  "logSetN": "Log set {n}",
+  "@logSetN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "updateSetN": "Update set {n}",
+  "@updateSetN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "allSetsLogged": "All {total} sets logged",
+  "@allSetsLogged": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "saveLog": "Save log",
+  "dockSetTitle": "{exercise} · set {index} of {total}",
+  "@dockSetTitle": {
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      },
+      "index": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
   }
 }

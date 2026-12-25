@@ -619,4 +619,27 @@ class AppLocalizationsDe extends AppLocalizations {
   String lastTimeSet(String kgs, int reps, String date) {
     return 'Letztes Mal $kgs kg × $reps Wdh. · $date';
   }
+
+  @override
+  String logSetN(int n) {
+    return 'Satz $n erfassen';
+  }
+
+  @override
+  String updateSetN(int n) {
+    return 'Satz $n aktualisieren';
+  }
+
+  @override
+  String allSetsLogged(int total) {
+    return 'Alle $total Sätze erfasst';
+  }
+
+  @override
+  String get saveLog => 'Protokoll speichern';
+
+  @override
+  String dockSetTitle(String exercise, int index, int total) {
+    return '$exercise · Satz $index von $total';
+  }
 }

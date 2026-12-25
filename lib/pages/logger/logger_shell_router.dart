@@ -108,9 +108,10 @@ class _TrainingSearchAnchorState extends State<TrainingSearchAnchor> {
             title: Text(e.title),
             onTap: () {
               context.read<LoggerCubit>().chooseTraining(e);
-              context.go('/log/new');
-              context.read<LoggerCubit>().chooseTraining(e);
+              // Close the search first: the log opens on the root navigator.
               controller.closeView(e.title);
+              context.read<LoggerCubit>().chooseTraining(e);
+              context.push('/log/new');
             },
           ),
         );
