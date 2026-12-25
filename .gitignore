@@ -45,3 +45,8 @@ app.*.map.json
 /android/app/release
 
 /android/app/google-services.json
+# Local user data and signing secrets (FIT-16)
+assets/fitsanny.db
+*.jks
+*.keystore
+key.properties
