@@ -43,7 +43,7 @@ This project is built using **Flutter** and leverages a robust set of packages f
 
 1.  **Clone the repository:**
     ```bash
-    git clone https://github.com/yourusername/fitsanny.git
+    git clone https://github.com/Fabs97/fitsanny.git
     cd fitsanny
     ```
 
