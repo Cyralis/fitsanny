@@ -69,13 +69,13 @@ class LoggerDock extends StatelessWidget {
             SafeArea(
               top: false,
               child: Padding(
-                // 20 dp below, so the button clears the raised centre button
-                // of the bottom bar on screens that still show it.
+                // 12 dp below plus the safe-area inset: the bottom bar is
+                // not on this screen.
                 padding: const EdgeInsets.fromLTRB(
                   AppSpacing.md,
                   12,
                   AppSpacing.md,
-                  20,
+                  12,
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -111,16 +111,21 @@ class LoggerDock extends StatelessWidget {
                       ),
                     SizedBox(
                       height: 56,
-                      child: FilledButton(
-                        onPressed: set == null ? onSave : set.onLog,
-                        child: Text(
-                          set == null
-                              ? l10n.saveLog
-                              : set.logged
-                              ? l10n.updateSetN(set.number)
-                              : l10n.logSetN(set.number),
-                        ),
-                      ),
+                      child: set == null
+                          // Not dimmed: a lockout is invisible, only ignored.
+                          ? FilledButton.icon(
+                              onPressed: onSave,
+                              icon: const Icon(Icons.check, size: 22),
+                              label: Text(l10n.saveLog),
+                            )
+                          : FilledButton(
+                              onPressed: set.onLog,
+                              child: Text(
+                                set.logged
+                                    ? l10n.updateSetN(set.number)
+                                    : l10n.logSetN(set.number),
+                              ),
+                            ),
                     ),
                   ],
                 ),

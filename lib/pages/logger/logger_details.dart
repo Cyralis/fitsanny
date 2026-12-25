@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:core';
 import 'dart:core' as core;
 import 'dart:math' as math;
@@ -26,7 +25,12 @@ import 'package:intl/intl.dart';
 /// in [log]; the dock edits one set at a time and writes through to it.
 class LoggerDetails extends StatefulWidget {
   final Log? logToEdit;
-  const LoggerDetails({super.key, this.logToEdit});
+
+  /// The clock the lockouts read; tests replace it.
+  @visibleForTesting
+  final DateTime Function() now;
+
+  const LoggerDetails({super.key, this.logToEdit, this.now = DateTime.now});
 
   @override
   State<LoggerDetails> createState() => _LoggerDetailsState();
@@ -40,13 +44,23 @@ class _LoggerDetailsState extends State<LoggerDetails> {
   /// A save is in flight; a second tap must not store the log twice.
   bool _saving = false;
 
-  /// Save log sits where the last Log set was: a double tap must not save.
-  bool _saveLocked = false;
-  Timer? _saveLock;
+  /// Taps on the dock's button before this time are ignored. Set to 250 ms
+  /// after Log set / Update set, and to 500 ms once the button is Save log,
+  /// which sits where the last Log set was: a double tap must not save.
+  /// Compared at tap time; no timer, no rebuild, the button is never dimmed.
+  DateTime _lockUntil = DateTime.fromMillisecondsSinceEpoch(0);
+
+  bool get _locked => widget.now().isBefore(_lockUntil);
+
+  void _lockFor(int milliseconds) =>
+      _lockUntil = widget.now().add(Duration(milliseconds: milliseconds));
 
   /// Sets Sanny confirmed, as `<exerciseId>_<index>`. Progress only: saving
   /// keeps every set on screen.
   final core.Set<String> _logged = {};
+
+  /// Sets that were logged before this screen opened (an edited log).
+  final core.Set<String> _alreadySaved = {};
 
   /// The set the dock edits, as `<exerciseId>_<index>`. Null: the first set
   /// that is not logged yet.
@@ -69,6 +83,7 @@ class _LoggerDetailsState extends State<LoggerDetails> {
       log = widget.logToEdit;
       // A log that is being edited is already logged.
       _logged.addAll(_keysOf(log!.sets));
+      _alreadySaved.addAll(_logged);
       context.read<LoggerCubit>().loadTraining(widget.logToEdit!.trainingId);
       _loadExtraNames(log!.sets.map((s) => s.exerciseId));
     } else {
@@ -77,12 +92,6 @@ class _LoggerDetailsState extends State<LoggerDetails> {
         _initializeNewLog(currentLoggerState.training!);
       }
     }
-  }
-
-  @override
-  void dispose() {
-    _saveLock?.cancel();
-    super.dispose();
   }
 
   static String _key(int exerciseId, int index) => '${exerciseId}_$index';
@@ -240,7 +249,7 @@ class _LoggerDetailsState extends State<LoggerDetails> {
   /// Confirms the set the dock shows, if its values are valid.
   void _logSet(String key) {
     final fields = _formKey.currentState?.fields;
-    if (fields == null || log == null) return;
+    if (fields == null || log == null || _locked) return;
     HapticFeedback.mediumImpact();
     // Validate both, so both show their error.
     final valid = [
@@ -257,14 +266,7 @@ class _LoggerDetailsState extends State<LoggerDetails> {
     });
     final keys = _keysOf(log!.sets);
     // Save log takes the place of the Log set that was just tapped.
-    if (keys.every(_logged.contains)) {
-      _saveLocked = true;
-      _saveLock?.cancel();
-      _saveLock = Timer(
-        const Duration(milliseconds: 500),
-        () => _saveLocked = false,
-      );
-    }
+    _lockFor(keys.every(_logged.contains) ? 500 : 250);
     _reveal(_dockKey(keys));
   }
 
@@ -348,7 +350,38 @@ class _LoggerDetailsState extends State<LoggerDetails> {
 
   /// Save log, unless it was tapped as the last set was being logged.
   void _saveFromDock() {
-    if (!_saveLocked) _save();
+    if (!_locked) _save();
+  }
+
+  /// Sets logged on this screen, which leaving would lose.
+  int get _unsavedLoggedCount => _logged.difference(_alreadySaved).length;
+
+  /// Back with logged sets asks first. Dismissing the dialog keeps logging.
+  Future<void> _confirmDiscard() async {
+    final l10n = AppLocalizations.of(context)!;
+    final count = _unsavedLoggedCount;
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.discardLogTitle),
+        content: Text(l10n.discardLogBody(count)),
+        actions: [
+          TextButton(
+            style: TextButton.styleFrom(
+              foregroundColor: Theme.of(context).colorScheme.error,
+            ),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l10n.discardLog),
+          ),
+          FilledButton(
+            autofocus: true,
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l10n.keepLogging),
+          ),
+        ],
+      ),
+    );
+    if (discard == true && mounted) Navigator.pop(context);
   }
 
   void _removeLastSet(int exerciseId, int count) {
@@ -387,6 +420,17 @@ class _LoggerDetailsState extends State<LoggerDetails> {
 
   @override
   Widget build(BuildContext context) {
+    // The arrow in the app bar, system back and Esc all pop through here.
+    return PopScope(
+      canPop: _unsavedLoggedCount == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _confirmDiscard();
+      },
+      child: _buildScreen(context),
+    );
+  }
+
+  Widget _buildScreen(BuildContext context) {
     if (isLoading || log == null) {
       return Scaffold(
         appBar: AppBar(),

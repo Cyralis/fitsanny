@@ -210,5 +210,9 @@
   "updateSetN": "Aggiorna serie {n}",
   "allSetsLogged": "Tutte le {total} serie registrate",
   "saveLog": "Salva registro",
-  "dockSetTitle": "{exercise} · serie {index} di {total}"
+  "dockSetTitle": "{exercise} · serie {index} di {total}",
+  "discardLogTitle": "Scartare questo registro?",
+  "discardLogBody": "{count, plural, one{{count} serie registrata andrà persa. Continua a registrare per riprendere da dove eri rimasto.} other{{count} serie registrate andranno perse. Continua a registrare per riprendere da dove eri rimasto.}}",
+  "keepLogging": "Continua a registrare",
+  "discardLog": "Scarta"
 }

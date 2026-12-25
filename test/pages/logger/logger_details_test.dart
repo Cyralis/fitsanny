@@ -100,7 +100,11 @@ Future<FakeLogCubit> _pumpNewLog(
   Training training,
   Size size, {
   FakeLogCubit? log,
+  DateTime Function()? now,
 }) async {
+  // Default: every tap is a second after the last, past the lockouts.
+  var tick = DateTime(2026, 12, 25);
+  now ??= () => tick = tick.add(const Duration(seconds: 1));
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -126,7 +130,7 @@ Future<FakeLogCubit> _pumpNewLog(
         theme: appTheme,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: const LoggerDetails(),
+        home: LoggerDetails(now: now),
       ),
     ),
   );
@@ -181,7 +185,13 @@ void main() {
     'the last Log set leaves Save log in the dock, and it saves every '
     'set',
     (tester) async {
-      final logCubit = await _pumpNewLog(tester, _legs(), const Size(400, 800));
+      var now = DateTime(2026, 12, 25);
+      final logCubit = await _pumpNewLog(
+        tester,
+        _legs(),
+        const Size(400, 800),
+        now: () => now,
+      );
 
       // Save is in the app bar until every set is logged.
       expect(find.text('Squat · set 1 of 2'), findsOneWidget);
@@ -199,8 +209,9 @@ void main() {
       expect(find.byIcon(Icons.check), findsOneWidget);
       expect(find.text('Log set 2'), findsOneWidget);
 
-      // The last Log set does not save: the dock offers Save log. (One frame,
-      // so the lock on Save log has not run out.)
+      // The last Log set does not save: the dock offers Save log. (The lock
+      // on Save log has not run out.)
+      now = now.add(const Duration(seconds: 1));
       await tester.tap(find.text('Log set 2'));
       await tester.pump();
       expect(find.text('All 2 sets logged'), findsOneWidget);
@@ -214,7 +225,7 @@ void main() {
       await tester.pump();
       expect(logCubit.savedLogs, isNull);
 
-      await tester.pump(const Duration(milliseconds: 600));
+      now = now.add(const Duration(milliseconds: 600));
       await tester.tap(find.text('Save log'));
       await tester.pump();
       expect(logCubit.savedLogs!.single.sets.map((s) => (s.kgs, s.reps)), [
@@ -637,7 +648,7 @@ void main() {
       find.widgetWithText(FilledButton, 'Log set 1'),
     );
     expect(button.height, 56);
-    expect(button.bottom, lessThanOrEqualTo(500 - 20));
+    expect(button.bottom, lessThanOrEqualTo(500 - 12));
   });
 
   testWidgets('editing a log keeps sets of an exercise no longer in training', (
