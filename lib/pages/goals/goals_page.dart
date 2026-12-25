@@ -132,6 +132,33 @@ class _GoalsPageState extends State<GoalsPage> {
     );
   }
 
+  void _confirmDeleteGoal(BuildContext context, Goal goal) {
+    showDialog(
+      context: context,
+      builder: (dialogContext) {
+        final l10n = AppLocalizations.of(dialogContext)!;
+        return AlertDialog(
+          title: Text(l10n.confirmDeleteGoalTitle),
+          content: Text(l10n.confirmDeleteGoalMessage),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: Text(l10n.cancel),
+            ),
+            FilledButton(
+              onPressed: () {
+                HapticFeedback.mediumImpact();
+                dialogContext.read<GoalCubit>().deleteGoal(goal.id!);
+                Navigator.pop(dialogContext);
+              },
+              child: Text(l10n.delete),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -206,12 +233,8 @@ class _GoalsPageState extends State<GoalsPage> {
                                   IconButton(
                                     tooltip: l10n.delete,
                                     icon: const Icon(Icons.delete_outline),
-                                    onPressed: () {
-                                      HapticFeedback.mediumImpact();
-                                      context.read<GoalCubit>().deleteGoal(
-                                        goal.id!,
-                                      );
-                                    },
+                                    onPressed: () =>
+                                        _confirmDeleteGoal(context, goal),
                                   ),
                                 ],
                               ),

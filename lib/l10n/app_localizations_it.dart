@@ -79,6 +79,13 @@ class AppLocalizationsIt extends AppLocalizations {
   String get editGoalTitle => 'Modifica obiettivo';
 
   @override
+  String get confirmDeleteGoalTitle => 'Eliminare l\'obiettivo?';
+
+  @override
+  String get confirmDeleteGoalMessage =>
+      'Questo obiettivo verrà rimosso. L\'operazione non può essere annullata.';
+
+  @override
   String get exerciseLabel => 'Esercizio';
 
   @override

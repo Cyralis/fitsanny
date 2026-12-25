@@ -86,6 +86,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get editGoalTitle => 'Ziel bearbeiten';
 
   @override
+  String get confirmDeleteGoalTitle => 'Ziel löschen?';
+
+  @override
+  String get confirmDeleteGoalMessage =>
+      'Dieses Ziel wird entfernt. Das kann nicht rückgängig gemacht werden.';
+
+  @override
   String get exerciseLabel => 'Übung';
 
   @override

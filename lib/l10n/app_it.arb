@@ -19,6 +19,8 @@
   "goalSubtitle": "{kgs} kg × {reps} rip.",
   "addGoalTitle": "Aggiungi obiettivo",
   "editGoalTitle": "Modifica obiettivo",
+  "confirmDeleteGoalTitle": "Eliminare l'obiettivo?",
+  "confirmDeleteGoalMessage": "Questo obiettivo verrà rimosso. L'operazione non può essere annullata.",
   "exerciseLabel": "Esercizio",
   "targetRepsLabel": "Ripetizioni obiettivo",
   "targetKgsLabel": "Peso obiettivo (kg)",

@@ -19,6 +19,8 @@
   "goalSubtitle": "{kgs} kg × {reps} Wdh.",
   "addGoalTitle": "Ziel hinzufügen",
   "editGoalTitle": "Ziel bearbeiten",
+  "confirmDeleteGoalTitle": "Ziel löschen?",
+  "confirmDeleteGoalMessage": "Dieses Ziel wird entfernt. Das kann nicht rückgängig gemacht werden.",
   "exerciseLabel": "Übung",
   "targetRepsLabel": "Ziel-Wdh.",
   "targetKgsLabel": "Zielgewicht (kg)",
