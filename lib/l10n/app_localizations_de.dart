@@ -143,6 +143,14 @@ class AppLocalizationsDe extends AppLocalizations {
       'Training gelöscht, aber das Backup ist fehlgeschlagen.';
 
   @override
+  String get deleteTrainingTitle => 'Training löschen?';
+
+  @override
+  String deleteTrainingMessage(String title) {
+    return '\"$title\" und sein Trainingsverlauf werden dauerhaft gelöscht. Dies kann nicht rückgängig gemacht werden.';
+  }
+
+  @override
   String get exerciseSavedBackupFailed =>
       'Übung gespeichert, aber das Backup ist fehlgeschlagen.';
 

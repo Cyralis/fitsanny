@@ -75,6 +75,15 @@
   "repsLabel": "Reps",
   "errorPrefix": "Error: {message}",
   "deletedBackupFailed": "Training deleted, but the backup failed.",
+  "deleteTrainingTitle": "Delete training?",
+  "deleteTrainingMessage": "\"{title}\" and its workout history will be permanently deleted. This cannot be undone.",
+  "@deleteTrainingMessage": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "exerciseSavedBackupFailed": "Exercise saved, but the backup failed.",
   "@errorPrefix": {
     "placeholders": {

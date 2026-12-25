@@ -40,6 +40,11 @@ class TrainingsView extends StatelessWidget {
                             Dismissible(
                               key: Key(training.id.toString()),
                               direction: DismissDirection.endToStart,
+                              confirmDismiss: (_) => _confirmDeleteTraining(
+                                context,
+                                l10n,
+                                training.title,
+                              ),
                               onDismissed: (_) {
                                 HapticFeedback.mediumImpact();
                                 final messenger = ScaffoldMessenger.of(context);
@@ -104,6 +109,31 @@ class TrainingsView extends StatelessWidget {
         );
       },
     );
+  }
+
+  Future<bool> _confirmDeleteTraining(
+    BuildContext context,
+    AppLocalizations l10n,
+    String title,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.deleteTrainingTitle),
+        content: Text(l10n.deleteTrainingMessage(title)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.delete),
+          ),
+        ],
+      ),
+    );
+    return confirmed ?? false;
   }
 
   Widget _buildNewTrainingButton(BuildContext context, AppLocalizations l10n) {

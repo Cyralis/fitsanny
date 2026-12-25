@@ -316,6 +316,18 @@ abstract class AppLocalizations {
   /// **'Training deleted, but the backup failed.'**
   String get deletedBackupFailed;
 
+  /// No description provided for @deleteTrainingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete training?'**
+  String get deleteTrainingTitle;
+
+  /// No description provided for @deleteTrainingMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{title}\" and its workout history will be permanently deleted. This cannot be undone.'**
+  String deleteTrainingMessage(String title);
+
   /// No description provided for @exerciseSavedBackupFailed.
   ///
   /// In en, this message translates to:

@@ -36,6 +36,15 @@
   "repsLabel": "Wdh.",
   "errorPrefix": "Fehler: {message}",
   "deletedBackupFailed": "Training gelöscht, aber das Backup ist fehlgeschlagen.",
+  "deleteTrainingTitle": "Training löschen?",
+  "deleteTrainingMessage": "\"{title}\" und sein Trainingsverlauf werden dauerhaft gelöscht. Dies kann nicht rückgängig gemacht werden.",
+  "@deleteTrainingMessage": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "exerciseSavedBackupFailed": "Übung gespeichert, aber das Backup ist fehlgeschlagen.",
   "homeTooltip": "Startseite",
   "trainingTooltip": "Training",
