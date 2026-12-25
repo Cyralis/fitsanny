@@ -77,6 +77,62 @@ void main() {
     await database.close();
   });
 
+  test('backup keeps an existing backup when the database is empty', () async {
+    final database = await openDatabase(
+      '${temporaryDirectory.path}/fitsanny.db',
+    );
+    await backupDirectory.create(recursive: true);
+    final backup = File('${backupDirectory.path}/fitsanny_backup.db');
+    await backup.writeAsString('previous good backup');
+
+    await expectLater(
+      fileService.backupDatabase(database.path),
+      throwsA(isA<FileSystemException>()),
+    );
+    expect(await backup.readAsString(), 'previous good backup');
+    expect(
+      backupDirectory.listSync().map((e) => e.path),
+      [backup.path],
+      reason: 'temporary copy is cleaned up',
+    );
+    await database.close();
+  });
+
+  test('first backup of an empty database is still written', () async {
+    final database = await openDatabase(
+      '${temporaryDirectory.path}/fitsanny.db',
+    );
+
+    expect(await fileService.backupDatabase(database.path), isTrue);
+    expect(
+      File('${backupDirectory.path}/fitsanny_backup.db').existsSync(),
+      isTrue,
+    );
+    await database.close();
+  });
+
+  test('readDatabase returns the data of the open database', () async {
+    final database = await createDatabase('a');
+
+    final bytes = await fileService.readDatabase(database.path);
+    final copy = File('${temporaryDirectory.path}/export.db');
+    await copy.writeAsBytes(bytes);
+
+    expect(await names(copy.path), ['a']);
+    expect(database.isOpen, isTrue);
+    await database.close();
+  });
+
+  test('readDatabase does not create a missing database', () async {
+    final path = '${temporaryDirectory.path}/fitsanny.db';
+
+    await expectLater(
+      fileService.readDatabase(path),
+      throwsA(isA<FileSystemException>()),
+    );
+    expect(File(path).existsSync(), isFalse);
+  });
+
   test('restore refuses to overwrite an existing database', () async {
     await backupDirectory.create(recursive: true);
     final backup = File('${backupDirectory.path}/fitsanny_backup.db');

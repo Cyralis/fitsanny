@@ -78,6 +78,12 @@ class FileService {
     );
     try {
       await _copyDatabase(databasePath, temporaryFile.path);
+      if (await backupFile.exists() && !await _hasTables(temporaryFile.path)) {
+        throw FileSystemException(
+          'Refusing to replace an existing backup with an empty database',
+          databasePath,
+        );
+      }
       await temporaryFile.rename(backupFile.path);
       return true;
     } finally {
@@ -85,8 +91,26 @@ class FileService {
     }
   }
 
+  /// Whether the database file at [path] contains at least one user table.
+  Future<bool> _hasTables(String path) async {
+    if (await File(path).length() == 0) return false;
+    final database = await openReadOnlyDatabase(path, singleInstance: false);
+    try {
+      final tables = await database.rawQuery(
+        "SELECT 1 FROM sqlite_master WHERE type = 'table' "
+        "AND name NOT LIKE 'sqlite_%' LIMIT 1",
+      );
+      return tables.isNotEmpty;
+    } finally {
+      await database.close();
+    }
+  }
+
   /// Bytes of a consistent copy of the database, for export.
   Future<List<int>> readDatabase(String databasePath) async {
+    if (!await File(databasePath).exists()) {
+      throw FileSystemException('Database file does not exist', databasePath);
+    }
     final directory = await Directory.systemTemp.createTemp('fitsanny_export');
     try {
       final copy = '${directory.path}/fitsanny.db';
@@ -98,6 +122,10 @@ class FileService {
   }
 
   Future<void> _copyDatabase(String databasePath, String targetPath) async {
+    // A versionless openDatabase creates an empty file when none exists.
+    if (!await File(databasePath).exists()) {
+      throw FileSystemException('Database file does not exist', databasePath);
+    }
     // sqflite returns the app's already-open instance for this path, so the
     // copy queues behind in-flight writes. Do not close it here.
     final database = await openDatabase(databasePath);
