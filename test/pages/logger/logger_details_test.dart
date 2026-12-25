@@ -1,6 +1,11 @@
+import 'package:bloc_test/bloc_test.dart';
+import 'package:fitsanny/bloc/exercise_name/exercise_name_cubit.dart';
 import 'package:fitsanny/bloc/log/log_cubit.dart';
 import 'package:fitsanny/model/exercise.dart';
+import 'package:fitsanny/model/exercise_name.dart';
 import 'package:fitsanny/model/log.dart';
+import 'package:fitsanny/model/recent_exercise.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:fitsanny/model/set.dart';
 import 'package:fitsanny/model/training.dart';
 import 'package:fitsanny/pages/logger/logger_cubit.dart';
@@ -28,9 +33,28 @@ class FakeLoggerCubit extends Cubit<LoggerState> implements LoggerCubit {
 
 class FakeLogCubit extends Cubit<LogState> implements LogCubit {
   final Map<int, List<Set>> latestSetsByExerciseName;
+  final List<RecentExercise> recentExercises;
+  final Map<int, String> exerciseNames;
   List<Log>? savedLogs;
 
-  FakeLogCubit(super.state, {this.latestSetsByExerciseName = const {}});
+  FakeLogCubit(
+    super.state, {
+    this.latestSetsByExerciseName = const {},
+    this.recentExercises = const [],
+    this.exerciseNames = const {},
+  });
+
+  @override
+  Future<List<RecentExercise>> getRecentExercises({int limit = 5}) async =>
+      recentExercises;
+
+  @override
+  Future<Map<int, String>> getExerciseNamesForExerciseIds(
+    Iterable<int> exerciseIds,
+  ) async => {
+    for (final id in exerciseIds)
+      if (exerciseNames.containsKey(id)) id: exerciseNames[id]!,
+  };
 
   @override
   Future<void> addLogs(
@@ -66,15 +90,27 @@ class FakeLogCubit extends Cubit<LogState> implements LogCubit {
       latestSetsByExerciseName[exerciseNameId] ?? [];
 }
 
+class FakeExerciseNameCubit extends MockCubit<ExerciseNamesState>
+    implements ExerciseNameCubit {}
+
 Future<FakeLogCubit> _pumpNewLog(
   WidgetTester tester,
   Training training,
-  Size size,
-) async {
+  Size size, {
+  FakeLogCubit? log,
+}) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  final logCubit = FakeLogCubit(LogInitial());
+  final logCubit = log ?? FakeLogCubit(LogInitial());
+  final exerciseNames = FakeExerciseNameCubit();
+  when(() => exerciseNames.state).thenReturn(
+    const ExerciseNamesLoaded([
+      ExerciseName(id: 5, name: 'Dips'),
+      ExerciseName(id: 6, name: 'Face pull'),
+    ]),
+  );
+  when(exerciseNames.loadExerciseNames).thenAnswer((_) async {});
   await tester.pumpWidget(
     MultiBlocProvider(
       providers: [
@@ -82,6 +118,7 @@ Future<FakeLogCubit> _pumpNewLog(
           value: FakeLoggerCubit(ChosenTraining(training: training)),
         ),
         BlocProvider<LogCubit>.value(value: logCubit),
+        BlocProvider<ExerciseNameCubit>.value(value: exerciseNames),
       ],
       child: MaterialApp(
         theme: appTheme,
@@ -95,7 +132,221 @@ Future<FakeLogCubit> _pumpNewLog(
   return logCubit;
 }
 
+Training _legs({int plannedSets = 2}) => Training(
+  id: 1,
+  title: 'Legs',
+  exercises: [
+    Exercise(
+      id: 1,
+      exerciseNameId: 1,
+      exerciseName: 'Squat',
+      reps: 5,
+      kgs: 20,
+      plannedSets: plannedSets,
+    ),
+  ],
+);
+
 void main() {
+  testWidgets('Log set confirms one set at a time and Save keeps them all', (
+    tester,
+  ) async {
+    final logCubit = await _pumpNewLog(tester, _legs(), const Size(400, 800));
+
+    expect(find.text('0 of 2 sets logged'), findsOneWidget);
+    expect(find.text('Log set'), findsOneWidget);
+
+    await tester.tap(find.text('Log set'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 of 2 sets logged'), findsOneWidget);
+    expect(find.byIcon(Icons.check), findsOneWidget);
+
+    await tester.tap(find.text('Log set'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 of 2 sets logged'), findsOneWidget);
+    // Nothing left to log: Save is the one button.
+    expect(find.text('Log set'), findsNothing);
+
+    await tester.tap(find.text('Save'));
+    await tester.pump();
+    expect(logCubit.savedLogs!.single.sets, hasLength(2));
+  });
+
+  testWidgets('Save keeps sets that were never logged', (tester) async {
+    final logCubit = await _pumpNewLog(tester, _legs(), const Size(400, 800));
+
+    await tester.tap(find.text('Save'));
+    await tester.pump();
+
+    expect(logCubit.savedLogs!.single.sets, hasLength(2));
+  });
+
+  testWidgets('a logged set can be marked as not logged', (tester) async {
+    await _pumpNewLog(tester, _legs(), const Size(400, 800));
+
+    await tester.tap(find.text('Log set'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Mark as not logged'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('0 of 2 sets logged'), findsOneWidget);
+    expect(find.byIcon(Icons.check), findsNothing);
+  });
+
+  testWidgets('Log set does not confirm a set with an invalid value', (
+    tester,
+  ) async {
+    await _pumpNewLog(tester, _legs(), const Size(400, 800));
+    final weights = find.byWidgetPredicate(
+      (widget) => widget is TextField && widget.controller?.text == '20',
+    );
+
+    await tester.enterText(weights.first, '');
+    await tester.tap(find.text('Log set'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('0 of 2 sets logged'), findsOneWidget);
+    expect(find.text('Enter a valid number'), findsWidgets);
+  });
+
+  testWidgets('weight and reps change by +/- and keep their prefilled values', (
+    tester,
+  ) async {
+    final logCubit = await _pumpNewLog(
+      tester,
+      _legs(plannedSets: 1),
+      const Size(400, 800),
+      log: FakeLogCubit(
+        LogInitial(),
+        latestSetsByExerciseName: {
+          1: [Set(exerciseId: 1, reps: 8, kgs: 62.5)],
+        },
+      ),
+    );
+
+    await tester.tap(find.byTooltip('Increase').first);
+    await tester.pump();
+    await tester.tap(find.text('Log set'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pump();
+
+    final set = logCubit.savedLogs!.single.sets.single;
+    expect(set.kgs, 63.5);
+    expect(set.reps, 8);
+  });
+
+  testWidgets('an exercise added during the log joins with its last values', (
+    tester,
+  ) async {
+    final logCubit = await _pumpNewLog(
+      tester,
+      _legs(),
+      const Size(400, 800),
+      log: FakeLogCubit(
+        LogInitial(),
+        latestSetsByExerciseName: {
+          6: [
+            Set(exerciseId: 40, reps: 15, kgs: 20),
+            Set(exerciseId: 40, reps: 12, kgs: 22.5),
+          ],
+        },
+        recentExercises: [
+          RecentExercise(
+            exerciseNameId: 6,
+            name: 'Face pull',
+            lastReps: 12,
+            lastKgs: 22.5,
+            lastDate: DateTime(2026, 12, 22),
+          ),
+        ],
+      ),
+    );
+
+    await tester.tap(find.text('Add exercise'));
+    await tester.pumpAndSettle();
+    expect(find.text('Recent'), findsOneWidget);
+    await tester.tap(find.text('Last time 22.5 kg × 12 reps · Dec 22, 2026'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Face pull'), findsOneWidget);
+    expect(find.text('0 of 5 sets logged'), findsOneWidget);
+
+    await tester.tap(find.text('Save'));
+    await tester.pump();
+    final added = logCubit.savedLogs!.single.sets.where(
+      (set) => set.exerciseId == -6,
+    );
+    // Three sets, the last known values repeated for the third.
+    expect(added.map((set) => (set.reps, set.kgs)), [
+      (15, 20.0),
+      (12, 22.5),
+      (12, 22.5),
+    ]);
+  });
+
+  testWidgets('an exercise without history starts from the form defaults', (
+    tester,
+  ) async {
+    final logCubit = await _pumpNewLog(tester, _legs(), const Size(400, 800));
+
+    await tester.tap(find.text('Add exercise'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Dips'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pump();
+
+    final added = logCubit.savedLogs!.single.sets.where(
+      (set) => set.exerciseId == -5,
+    );
+    expect(added.map((set) => (set.reps, set.kgs)), [
+      (1, 5.0),
+      (1, 5.0),
+      (1, 5.0),
+    ]);
+  });
+
+  testWidgets('editing a log names an exercise that was added to it', (
+    tester,
+  ) async {
+    final logCubit = FakeLogCubit(LogInitial(), exerciseNames: {9: 'Dips'});
+    await tester.pumpWidget(
+      MultiBlocProvider(
+        providers: [
+          BlocProvider<LoggerCubit>.value(
+            value: FakeLoggerCubit(
+              ChosenTraining(
+                training: Training(id: 1, title: 'Legs', exercises: []),
+              ),
+            ),
+          ),
+          BlocProvider<LogCubit>.value(value: logCubit),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: LoggerDetails(
+              logToEdit: Log(
+                id: 1,
+                trainingId: 1,
+                sets: [Set(exerciseId: 9, reps: 8, kgs: 0)],
+                createdAt: DateTime(2026),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Dips'), findsOneWidget);
+    expect(find.text('Unknown exercise'), findsNothing);
+    // A saved log is already logged.
+    expect(find.text('1 of 1 sets logged'), findsOneWidget);
+  });
+
   testWidgets('saving a long workout keeps the sets that are off screen', (
     tester,
   ) async {

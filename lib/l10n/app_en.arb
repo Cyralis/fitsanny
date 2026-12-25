@@ -281,5 +281,55 @@
         "type": "String"
       }
     }
+  },
+  "setsLoggedProgress": "{logged} of {total} sets logged",
+  "@setsLoggedProgress": {
+    "placeholders": {
+      "logged": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "logSet": "Log set",
+  "setLoggedLabel": "Set {count} logged",
+  "@setLoggedLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "markSetNotLogged": "Mark as not logged",
+  "searchExercisesHint": "Search exercises",
+  "recentExercises": "Recent",
+  "allExercises": "All exercises",
+  "createExercise": "Create exercise",
+  "lastTimeReps": "Last time {reps} reps · {date}",
+  "@lastTimeReps": {
+    "placeholders": {
+      "reps": {
+        "type": "int"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "lastTimeSet": "Last time {kgs} kg × {reps} reps · {date}",
+  "@lastTimeSet": {
+    "placeholders": {
+      "kgs": {
+        "type": "String"
+      },
+      "reps": {
+        "type": "int"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
   }
 }

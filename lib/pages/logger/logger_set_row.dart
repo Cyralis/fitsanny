@@ -1,6 +1,7 @@
 import 'package:fitsanny/components/form_stepper.dart';
 import 'package:fitsanny/theme.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:fitsanny/l10n/app_localizations.dart';
 
 class LoggerSetRow extends StatelessWidget {
@@ -9,20 +10,89 @@ class LoggerSetRow extends StatelessWidget {
   final int reps;
   final double kgs;
 
+  /// A logged set shows a check in place of its number; tapping it un-logs.
+  final bool logged;
+
+  /// The set the Log set button confirms next.
+  final bool current;
+  final VoidCallback? onUnlog;
+
   const LoggerSetRow({
     super.key,
     required this.idx,
     required this.exerciseId,
     required this.reps,
     required this.kgs,
+    this.logged = false,
+    this.current = false,
+    this.onUnlog,
   });
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final set = l10n.setLabel(idx + 1);
+    final Widget number;
+    if (logged) {
+      number = Tooltip(
+        message: l10n.markSetNotLogged,
+        child: Semantics(
+          button: true,
+          label: l10n.setLoggedLabel(idx + 1),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(AppRadius.sm),
+            onTap: () {
+              HapticFeedback.selectionClick();
+              onUnlog?.call();
+            },
+            child: Center(
+              child: Icon(Icons.check, size: 20, color: colors.primary),
+            ),
+          ),
+        ),
+      );
+    } else if (current) {
+      number = Center(
+        child: Container(
+          width: 24,
+          height: 24,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: colors.primary,
+            borderRadius: BorderRadius.circular(AppRadius.sm),
+          ),
+          child: Text(
+            '${idx + 1}',
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: colors.onPrimary,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      );
+    } else {
+      number = Center(child: Text('${idx + 1}'));
+    }
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: logged || current ? colors.primaryContainer : null,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.sm,
+          vertical: AppSpacing.xs,
+        ),
+        child: _row(number, set, l10n),
+      ),
+    );
+  }
+
+  Widget _row(Widget number, String set, AppLocalizations l10n) {
     return _SetColumns(
-      number: Text('${idx + 1}'),
+      number: number,
       weight: FormStepper(
         name: 'kgs_${exerciseId}_$idx',
         label: '${l10n.kgsLabel}, $set',
@@ -49,14 +119,17 @@ class LoggerSetHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
-    return DefaultTextStyle.merge(
-      style: theme.textTheme.bodySmall?.copyWith(
-        color: theme.colorScheme.onSurfaceVariant,
-      ),
-      child: _SetColumns(
-        number: Text(l10n.setColumn),
-        weight: Text(l10n.kgsLabel, textAlign: TextAlign.center),
-        reps: Text(l10n.repsLabel, textAlign: TextAlign.center),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+      child: DefaultTextStyle.merge(
+        style: theme.textTheme.bodySmall?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+        child: _SetColumns(
+          number: Text(l10n.setColumn),
+          weight: Text(l10n.kgsLabel, textAlign: TextAlign.center),
+          reps: Text(l10n.repsLabel, textAlign: TextAlign.center),
+        ),
       ),
     );
   }

@@ -163,5 +163,15 @@
   "exportData": "Daten exportieren",
   "exportDataHint": "Eine Kopie deiner Datenbank speichern",
   "exportSaved": "Datenbankexport gespeichert",
-  "exportFailed": "Export fehlgeschlagen: {message}"
+  "exportFailed": "Export fehlgeschlagen: {message}",
+  "setsLoggedProgress": "{logged} von {total} Sätzen erfasst",
+  "logSet": "Satz erfassen",
+  "setLoggedLabel": "Satz {count} erfasst",
+  "markSetNotLogged": "Als nicht erfasst markieren",
+  "searchExercisesHint": "Übungen suchen",
+  "recentExercises": "Zuletzt",
+  "allExercises": "Alle Übungen",
+  "createExercise": "Übung erstellen",
+  "lastTimeReps": "Letztes Mal {reps} Wdh. · {date}",
+  "lastTimeSet": "Letztes Mal {kgs} kg × {reps} Wdh. · {date}"
 }

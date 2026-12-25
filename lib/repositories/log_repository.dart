@@ -1,5 +1,6 @@
 import 'package:fitsanny/model/log.dart';
 import 'package:fitsanny/model/performance.dart';
+import 'package:fitsanny/model/recent_exercise.dart';
 import 'package:fitsanny/model/set.dart';
 import 'package:fitsanny/utils/database_constants.dart';
 import 'package:fitsanny/utils/logs_utils.dart';
@@ -246,7 +247,7 @@ class LogRepository {
         );
 
         final newSets = <Set>[];
-        for (final set in log.sets) {
+        for (final set in await _withAdHocExercises(txn, log.sets)) {
           final newSetId = await txn.insert(
             getDatabaseTable(DatabaseTablesEnum.set),
             set.copyWith(logId: log.id).toMap(),
@@ -332,6 +333,88 @@ class LogRepository {
     return null;
   }
 
+  /// A set whose exercise is not in the training yet carries the negated id of
+  /// its exercise name. Each such exercise gets one exercise row here, in the
+  /// same transaction as the sets, so a log that fails to save leaves no row.
+  Future<List<Set>> _withAdHocExercises(
+    DatabaseExecutor txn,
+    List<Set> sets,
+  ) async {
+    final rowIds = <int, int>{};
+    final resolved = <Set>[];
+    for (final set in sets) {
+      if (set.exerciseId >= 0) {
+        resolved.add(set);
+        continue;
+      }
+      final rowId = rowIds[set.exerciseId] ??= await txn.insert(
+        getDatabaseTable(DatabaseTablesEnum.exercise),
+        {'exercise_name_id': -set.exerciseId, 'reps': set.reps, 'kgs': set.kgs},
+      );
+      resolved.add(set.copyWith(exerciseId: rowId));
+    }
+    return resolved;
+  }
+
+  /// The exercises logged most recently, newest first, each with its last set.
+  Future<List<RecentExercise>> getRecentExercises({int limit = 5}) async {
+    final setTable = getDatabaseTable(DatabaseTablesEnum.set);
+    final logTable = getDatabaseTable(DatabaseTablesEnum.log);
+    final exerciseTable = getDatabaseTable(DatabaseTablesEnum.exercise);
+    final nameTable = getDatabaseTable(DatabaseTablesEnum.exerciseName);
+    final rows = await _database.rawQuery(
+      '''
+      SELECT en.id AS name_id, en.name, l.created_at, s.reps, s.kgs
+      FROM $nameTable en
+      JOIN $exerciseTable e ON e.exercise_name_id = en.id
+      JOIN $setTable s ON s.exercise_id = e.id
+      JOIN $logTable l ON l.id = s.log_id
+      WHERE s.id = (
+        SELECT s2.id
+        FROM $setTable s2
+        JOIN $logTable l2 ON l2.id = s2.log_id
+        JOIN $exerciseTable e2 ON e2.id = s2.exercise_id
+        WHERE e2.exercise_name_id = en.id
+        ORDER BY julianday(l2.created_at) DESC, l2.id DESC, s2.id DESC
+        LIMIT 1
+      )
+      ORDER BY julianday(l.created_at) DESC, l.id DESC, en.id
+      LIMIT ?
+      ''',
+      [limit],
+    );
+    return rows
+        .map(
+          (row) => RecentExercise(
+            exerciseNameId: row['name_id'] as int,
+            name: row['name'] as String,
+            lastReps: row['reps'] as int,
+            lastKgs: (row['kgs'] as num).toDouble(),
+            lastDate: row['created_at'] == null
+                ? null
+                : DateTime.tryParse(row['created_at'] as String),
+          ),
+        )
+        .toList();
+  }
+
+  /// Names of the given exercise rows, for sets whose exercise is not part of
+  /// the training.
+  Future<Map<int, String>> getExerciseNamesForExerciseIds(
+    Iterable<int> exerciseIds,
+  ) async {
+    final ids = exerciseIds.toSet().toList();
+    if (ids.isEmpty) return {};
+    final rows = await _database.rawQuery('''
+      SELECT e.id, en.name
+      FROM ${getDatabaseTable(DatabaseTablesEnum.exercise)} e
+      JOIN ${getDatabaseTable(DatabaseTablesEnum.exerciseName)} en
+        ON en.id = e.exercise_name_id
+      WHERE e.id IN (${List.filled(ids.length, '?').join(', ')})
+      ''', ids);
+    return {for (final row in rows) row['id'] as int: row['name'] as String};
+  }
+
   Future<void> updateLog(Log log) async {
     await _database.transaction((txn) async {
       // Update the log entry
@@ -350,7 +433,7 @@ class LogRepository {
       );
 
       // Insert new sets
-      for (final set in log.sets) {
+      for (final set in await _withAdHocExercises(txn, log.sets)) {
         await txn.insert(
           getDatabaseTable(DatabaseTablesEnum.set),
           set.copyWith(logId: log.id).toMap(),

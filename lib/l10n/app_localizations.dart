@@ -717,6 +717,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Export failed: {message}'**
   String exportFailed(String message);
+
+  /// No description provided for @setsLoggedProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{logged} of {total} sets logged'**
+  String setsLoggedProgress(int logged, int total);
+
+  /// No description provided for @logSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Log set'**
+  String get logSet;
+
+  /// No description provided for @setLoggedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Set {count} logged'**
+  String setLoggedLabel(int count);
+
+  /// No description provided for @markSetNotLogged.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as not logged'**
+  String get markSetNotLogged;
+
+  /// No description provided for @searchExercisesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search exercises'**
+  String get searchExercisesHint;
+
+  /// No description provided for @recentExercises.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent'**
+  String get recentExercises;
+
+  /// No description provided for @allExercises.
+  ///
+  /// In en, this message translates to:
+  /// **'All exercises'**
+  String get allExercises;
+
+  /// No description provided for @createExercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Create exercise'**
+  String get createExercise;
+
+  /// No description provided for @lastTimeReps.
+  ///
+  /// In en, this message translates to:
+  /// **'Last time {reps} reps · {date}'**
+  String lastTimeReps(int reps, String date);
+
+  /// No description provided for @lastTimeSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Last time {kgs} kg × {reps} reps · {date}'**
+  String lastTimeSet(String kgs, int reps, String date);
 }
 
 class _AppLocalizationsDelegate

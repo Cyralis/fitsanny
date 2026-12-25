@@ -163,5 +163,15 @@
   "exportData": "Esporta dati",
   "exportDataHint": "Salva una copia del tuo database",
   "exportSaved": "Esportazione del database salvata",
-  "exportFailed": "Esportazione non riuscita: {message}"
+  "exportFailed": "Esportazione non riuscita: {message}",
+  "setsLoggedProgress": "{logged} di {total} serie registrate",
+  "logSet": "Registra serie",
+  "setLoggedLabel": "Serie {count} registrata",
+  "markSetNotLogged": "Segna come non registrata",
+  "searchExercisesHint": "Cerca esercizi",
+  "recentExercises": "Recenti",
+  "allExercises": "Tutti gli esercizi",
+  "createExercise": "Crea esercizio",
+  "lastTimeReps": "Ultima volta {reps} ripetizioni · {date}",
+  "lastTimeSet": "Ultima volta {kgs} kg × {reps} ripetizioni · {date}"
 }

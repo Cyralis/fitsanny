@@ -1,4 +1,6 @@
 import 'package:fitsanny/bloc/database/database_create_queries.dart';
+import 'package:fitsanny/model/log.dart';
+import 'package:fitsanny/model/set.dart';
 import 'package:fitsanny/repositories/log_repository.dart';
 import 'package:fitsanny/utils/database_constants.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -325,4 +327,150 @@ void main() {
       expect(points.map((point) => point.volume), [480.0, 400.0]);
     },
   );
+
+  group('exercises added during a log', () {
+    Future<int> insertTraining() => database.insert(
+      getDatabaseTable(DatabaseTablesEnum.training),
+      {'title': 'Push'},
+    );
+
+    Future<int> insertName(String name) => database.insert(
+      getDatabaseTable(DatabaseTablesEnum.exerciseName),
+      {'name': name},
+    );
+
+    test(
+      'insertLogs gives an added exercise one row for all its sets',
+      () async {
+        final trainingId = await insertTraining();
+        final dipsId = await insertName('Dips');
+
+        final saved = await logRepository.insertLogs([
+          Log(
+            trainingId: trainingId,
+            createdAt: DateTime(2026, 12, 20),
+            sets: [
+              Set(exerciseId: -dipsId, reps: 12, kgs: 0),
+              Set(exerciseId: -dipsId, reps: 10, kgs: 0),
+            ],
+          ),
+        ]);
+
+        final exercises = await database.query(
+          getDatabaseTable(DatabaseTablesEnum.exercise),
+        );
+        expect(exercises, hasLength(1));
+        expect(exercises.single['exercise_name_id'], dipsId);
+        expect(saved.single.sets.map((s) => s.exerciseId), [
+          exercises.single['id'],
+          exercises.single['id'],
+        ]);
+        // The training itself is not changed.
+        expect(
+          await database.query(
+            getDatabaseTable(DatabaseTablesEnum.trainingExercise),
+          ),
+          isEmpty,
+        );
+      },
+    );
+
+    test('a log that fails to save leaves no exercise row', () async {
+      final trainingId = await insertTraining();
+      final dipsId = await insertName('Dips');
+
+      await expectLater(
+        logRepository.insertLogs([
+          Log(
+            trainingId: trainingId,
+            sets: [
+              Set(exerciseId: -dipsId, reps: 12, kgs: 0),
+              Set(exerciseId: -dipsId, reps: 10, kgs: 0),
+            ],
+          ),
+          // Same id as the first log: the insert fails, the transaction ends.
+          Log(trainingId: trainingId, id: 1, sets: const []),
+        ]),
+        throwsA(anything),
+      );
+
+      expect(
+        await database.query(getDatabaseTable(DatabaseTablesEnum.exercise)),
+        isEmpty,
+      );
+    });
+
+    test('updateLog keeps an added exercise by its row', () async {
+      final trainingId = await insertTraining();
+      final dipsId = await insertName('Dips');
+      final saved = await logRepository.insertLogs([
+        Log(
+          trainingId: trainingId,
+          createdAt: DateTime(2026, 12, 20),
+          sets: [Set(exerciseId: -dipsId, reps: 12, kgs: 0)],
+        ),
+      ]);
+      final rowId = saved.single.sets.single.exerciseId;
+
+      await logRepository.updateLog(
+        saved.single.copyWith(sets: [Set(exerciseId: rowId, reps: 11, kgs: 0)]),
+      );
+
+      expect(
+        await database.query(getDatabaseTable(DatabaseTablesEnum.exercise)),
+        hasLength(1),
+      );
+      expect(await logRepository.getExerciseNamesForExerciseIds([rowId, 999]), {
+        rowId: 'Dips',
+      });
+    });
+
+    test(
+      'getRecentExercises lists the newest first with their last set',
+      () async {
+        final trainingId = await insertTraining();
+        final benchId = await insertName('Bench press');
+        final dipsId = await insertName('Dips');
+        final rowId = await database.insert(
+          getDatabaseTable(DatabaseTablesEnum.exercise),
+          {'exercise_name_id': benchId, 'reps': 8, 'kgs': 60.0},
+        );
+        final dipsRowId = await database.insert(
+          getDatabaseTable(DatabaseTablesEnum.exercise),
+          {'exercise_name_id': dipsId, 'reps': 12, 'kgs': 0.0},
+        );
+        Future<void> addLog(
+          String at,
+          int exercise,
+          List<(int, double)> sets,
+        ) async {
+          final logId = await database.insert(
+            getDatabaseTable(DatabaseTablesEnum.log),
+            {'training_id': trainingId, 'created_at': at},
+          );
+          for (final (reps, kgs) in sets) {
+            await database.insert(getDatabaseTable(DatabaseTablesEnum.set), {
+              'exercise_id': exercise,
+              'log_id': logId,
+              'reps': reps,
+              'kgs': kgs,
+            });
+          }
+        }
+
+        await addLog('2026-12-10T10:00:00', rowId, [(8, 55.0)]);
+        await addLog('2026-12-15T10:00:00', dipsRowId, [(12, 0.0), (10, 0.0)]);
+        await addLog('2026-12-22T10:00:00', rowId, [(8, 60.0), (7, 62.5)]);
+
+        final recent = await logRepository.getRecentExercises();
+        expect(recent.map((r) => r.name), ['Bench press', 'Dips']);
+        expect(recent.first.lastReps, 7);
+        expect(recent.first.lastKgs, 62.5);
+        expect(recent.first.lastDate, DateTime(2026, 12, 22, 10));
+        expect(recent.last.lastReps, 10);
+
+        expect(await logRepository.getRecentExercises(limit: 1), hasLength(1));
+      },
+    );
+  });
 }

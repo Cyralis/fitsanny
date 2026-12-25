@@ -429,4 +429,42 @@ class AppLocalizationsDe extends AppLocalizations {
   String exportFailed(String message) {
     return 'Export fehlgeschlagen: $message';
   }
+
+  @override
+  String setsLoggedProgress(int logged, int total) {
+    return '$logged von $total Sätzen erfasst';
+  }
+
+  @override
+  String get logSet => 'Satz erfassen';
+
+  @override
+  String setLoggedLabel(int count) {
+    return 'Satz $count erfasst';
+  }
+
+  @override
+  String get markSetNotLogged => 'Als nicht erfasst markieren';
+
+  @override
+  String get searchExercisesHint => 'Übungen suchen';
+
+  @override
+  String get recentExercises => 'Zuletzt';
+
+  @override
+  String get allExercises => 'Alle Übungen';
+
+  @override
+  String get createExercise => 'Übung erstellen';
+
+  @override
+  String lastTimeReps(int reps, String date) {
+    return 'Letztes Mal $reps Wdh. · $date';
+  }
+
+  @override
+  String lastTimeSet(String kgs, int reps, String date) {
+    return 'Letztes Mal $kgs kg × $reps Wdh. · $date';
+  }
 }
