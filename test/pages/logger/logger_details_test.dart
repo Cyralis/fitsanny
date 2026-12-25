@@ -306,6 +306,40 @@ void main() {
     ]);
   });
 
+  testWidgets('saving with an empty weight is blocked and shows an error', (
+    tester,
+  ) async {
+    final logCubit = await _pumpNewLog(
+      tester,
+      Training(
+        id: 1,
+        title: 'Legs',
+        exercises: [
+          Exercise(
+            id: 1,
+            exerciseNameId: 1,
+            exerciseName: 'Squat',
+            reps: 5,
+            kgs: 20,
+            plannedSets: 1,
+          ),
+        ],
+      ),
+      const Size(400, 700),
+    );
+    final weight = find.byWidgetPredicate(
+      (widget) => widget is TextField && widget.controller?.text == '20',
+    );
+
+    await tester.enterText(weight, '');
+    await tester.pump();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(logCubit.savedLogs, isNull);
+    expect(find.text('Enter a valid number'), findsWidgets);
+  });
+
   testWidgets('LoggerDetails shows loading when training is mismatched', (
     WidgetTester tester,
   ) async {
