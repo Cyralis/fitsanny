@@ -268,6 +268,75 @@
       }
     }
   },
+  "deleteGoal": "Delete goal",
+  "goalWeightError": "Enter a weight of 0 kg or more. Use 0 kg for free weight.",
+  "goalRepsError": "Enter the reps as a whole number.",
+  "goalProgressLabel": "Progress",
+  "goalTargetLine": "Target: {target}",
+  "@goalTargetLine": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "goalLastLogged": "Last logged: {value} on {date}",
+  "@goalLastLogged": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "goalLastLoggedNoDate": "Last logged: {value}",
+  "@goalLastLoggedNoDate": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "goalNotLoggedYet": "Not logged yet",
+  "goalNotLoggedHint": "Log this exercise to see your progress here.",
+  "goalDeltaWeightUp": "+{kgs} kg vs last time",
+  "@goalDeltaWeightUp": {
+    "placeholders": {
+      "kgs": {
+        "type": "double",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "goalDeltaWeightDown": "−{kgs} kg vs last time",
+  "@goalDeltaWeightDown": {
+    "placeholders": {
+      "kgs": {
+        "type": "double",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "goalDeltaWeightSame": "Same weight as last time",
+  "goalDeltaRepsUp": "{count, plural, one{+{count} rep vs last time} other{+{count} reps vs last time}}",
+  "@goalDeltaRepsUp": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "goalDeltaRepsDown": "{count, plural, one{−{count} rep vs last time} other{−{count} reps vs last time}}",
+  "@goalDeltaRepsDown": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "goalDeltaRepsSame": "Same reps as last time",
   "profileTitle": "Profile",
   "settingsTitle": "Settings",
   "languageLabel": "Language",

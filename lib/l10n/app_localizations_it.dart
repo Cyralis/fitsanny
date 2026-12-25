@@ -401,6 +401,89 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String get deleteGoal => 'Elimina obiettivo';
+
+  @override
+  String get goalWeightError =>
+      'Inserisci un peso di almeno 0 kg. Usa 0 kg per il peso libero.';
+
+  @override
+  String get goalRepsError => 'Inserisci le ripetizioni come numero intero.';
+
+  @override
+  String get goalProgressLabel => 'Avanzamento';
+
+  @override
+  String goalTargetLine(String target) {
+    return 'Obiettivo: $target';
+  }
+
+  @override
+  String goalLastLogged(String value, String date) {
+    return 'Ultimo allenamento registrato: $value il $date';
+  }
+
+  @override
+  String goalLastLoggedNoDate(String value) {
+    return 'Ultimo allenamento registrato: $value';
+  }
+
+  @override
+  String get goalNotLoggedYet => 'Non ancora registrato';
+
+  @override
+  String get goalNotLoggedHint =>
+      'Registra questo esercizio per vedere qui i tuoi progressi.';
+
+  @override
+  String goalDeltaWeightUp(double kgs) {
+    final intl.NumberFormat kgsNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String kgsString = kgsNumberFormat.format(kgs);
+
+    return '+$kgsString kg rispetto all\'ultima volta';
+  }
+
+  @override
+  String goalDeltaWeightDown(double kgs) {
+    final intl.NumberFormat kgsNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String kgsString = kgsNumberFormat.format(kgs);
+
+    return '−$kgsString kg rispetto all\'ultima volta';
+  }
+
+  @override
+  String get goalDeltaWeightSame => 'Stesso peso dell\'ultima volta';
+
+  @override
+  String goalDeltaRepsUp(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '+$count rip. rispetto all\'ultima volta',
+      one: '+$count rip. rispetto all\'ultima volta',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String goalDeltaRepsDown(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '−$count rip. rispetto all\'ultima volta',
+      one: '−$count rip. rispetto all\'ultima volta',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get goalDeltaRepsSame => 'Stesse ripetizioni dell\'ultima volta';
+
+  @override
   String get profileTitle => 'Profilo';
 
   @override

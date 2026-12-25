@@ -12,6 +12,10 @@ class FormStepper extends StatefulWidget {
   final num minValue;
   final bool showStepperButtons;
 
+  /// Sentence shown under the field when its value is missing or below
+  /// [minValue]. Defaults to the generic "Enter a valid number".
+  final String? errorText;
+
   /// Turn off where a table head names the column; [label] is still spoken.
   final bool showLabel;
 
@@ -22,6 +26,7 @@ class FormStepper extends StatefulWidget {
     this.isInteger = false,
     this.minValue = 0,
     this.showStepperButtons = true,
+    this.errorText,
     this.showLabel = true,
     super.key,
   });
@@ -83,8 +88,9 @@ class _FormStepperState extends State<FormStepper> {
     return FormBuilderField<num>(
       name: widget.name,
       initialValue: _currentValue,
-      validator: (val) =>
-          val == null || val < widget.minValue ? l10n.invalidNumber : null,
+      validator: (val) => val == null || val < widget.minValue
+          ? widget.errorText ?? l10n.invalidNumber
+          : null,
       builder: (field) {
         final input = TextField(
           controller: _controller,

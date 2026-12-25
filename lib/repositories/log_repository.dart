@@ -332,6 +332,41 @@ class LogRepository {
     return null;
   }
 
+  /// The last set of each of the most recent logs for an exercise, newest
+  /// first. The first entry is the same set as [getLatestSetForExercise].
+  Future<List<LoggedSet>> getRecentLoggedSets(
+    int exerciseNameId, {
+    int limit = 2,
+  }) async {
+    final rows = await _database.rawQuery(
+      '''
+      SELECT s.id, s.exercise_id, s.log_id, s.reps, s.kgs, l.created_at
+      FROM ${getDatabaseTable(DatabaseTablesEnum.log)} l
+      JOIN ${getDatabaseTable(DatabaseTablesEnum.set)} s ON s.log_id = l.id
+      WHERE s.id = (
+        SELECT MAX(inner_set.id)
+        FROM ${getDatabaseTable(DatabaseTablesEnum.set)} inner_set
+        JOIN ${getDatabaseTable(DatabaseTablesEnum.exercise)} inner_exercise
+          ON inner_exercise.id = inner_set.exercise_id
+        WHERE inner_set.log_id = l.id
+          AND inner_exercise.exercise_name_id = ?
+      )
+      ORDER BY julianday(l.created_at) DESC, l.id DESC
+      LIMIT ?
+      ''',
+      [exerciseNameId, limit],
+    );
+
+    return rows
+        .map(
+          (row) => LoggedSet(
+            set: Set.fromMap(row),
+            date: DateTime.tryParse(row['created_at'] as String? ?? ''),
+          ),
+        )
+        .toList();
+  }
+
   Future<void> updateLog(Log log) async {
     await _database.transaction((txn) async {
       // Update the log entry
