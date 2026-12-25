@@ -210,5 +210,9 @@
   "updateSetN": "Satz {n} aktualisieren",
   "allSetsLogged": "Alle {total} Sätze erfasst",
   "saveLog": "Protokoll speichern",
-  "dockSetTitle": "{exercise} · Satz {index} von {total}"
+  "dockSetTitle": "{exercise} · Satz {index} von {total}",
+  "discardLogTitle": "Dieses Protokoll verwerfen?",
+  "discardLogBody": "{count, plural, one{{count} erfasster Satz geht verloren. Erfasse weiter, um dort fortzufahren, wo du aufgehört hast.} other{{count} erfasste Sätze gehen verloren. Erfasse weiter, um dort fortzufahren, wo du aufgehört hast.}}",
+  "keepLogging": "Weiter erfassen",
+  "discardLog": "Verwerfen"
 }

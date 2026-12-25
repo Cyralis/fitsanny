@@ -637,4 +637,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String dockSetTitle(String exercise, int index, int total) {
     return '$exercise · set $index of $total';
   }
+
+  @override
+  String get discardLogTitle => 'Discard this log?';
+
+  @override
+  String discardLogBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count logged sets will be lost. Keep logging to continue where you left off.',
+      one:
+          '$count logged set will be lost. Keep logging to continue where you left off.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get keepLogging => 'Keep logging';
+
+  @override
+  String get discardLog => 'Discard';
 }

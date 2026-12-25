@@ -999,6 +999,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{exercise} · set {index} of {total}'**
   String dockSetTitle(String exercise, int index, int total);
+
+  /// No description provided for @discardLogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard this log?'**
+  String get discardLogTitle;
+
+  /// No description provided for @discardLogBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} logged set will be lost. Keep logging to continue where you left off.} other{{count} logged sets will be lost. Keep logging to continue where you left off.}}'**
+  String discardLogBody(int count);
+
+  /// No description provided for @keepLogging.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep logging'**
+  String get keepLogging;
+
+  /// No description provided for @discardLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get discardLog;
 }
 
 class _AppLocalizationsDelegate
