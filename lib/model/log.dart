@@ -7,14 +7,14 @@ class Log extends Equatable {
   final int? id;
   final int trainingId;
   final List<Set> sets;
-  final DateTime? createdAt;
+  final DateTime createdAt;
   final String? trainingName;
 
   const Log({
     this.id,
     required this.trainingId,
     required this.sets,
-    this.createdAt,
+    required this.createdAt,
     this.trainingName,
   });
 
@@ -22,7 +22,7 @@ class Log extends Equatable {
     id: json['id'],
     trainingId: json['training_id'],
     sets: jsonDecode(json['sets'] ?? []),
-    createdAt: DateTime.tryParse(json['created_at']),
+    createdAt: DateTime.tryParse(json['created_at'] ?? '') ?? DateTime.now(),
     trainingName: json['training_name'],
   );
 
@@ -30,7 +30,7 @@ class Log extends Equatable {
     return {
       'id': id,
       'training_id': trainingId,
-      'created_at': createdAt?.toIso8601String(),
+      'created_at': createdAt.toIso8601String(),
     };
   }
 
