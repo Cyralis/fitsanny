@@ -45,10 +45,36 @@ class AppLocalizationsIt extends AppLocalizations {
   String get dateLabel => 'Data';
 
   @override
-  String get removeSet => 'Rimuovi serie';
+  String get addSetButton => '+ Serie';
 
   @override
-  String get addSet => 'Aggiungi serie';
+  String addSetTo(String exercise) {
+    return 'Aggiungi serie a $exercise';
+  }
+
+  @override
+  String setAddedTo(int n, String exercise) {
+    return 'Serie $n aggiunta a $exercise';
+  }
+
+  @override
+  String removeSetN(int n) {
+    return 'Rimuovi serie $n';
+  }
+
+  @override
+  String setRemovedFrom(int n, String exercise) {
+    return 'Serie $n rimossa da $exercise';
+  }
+
+  @override
+  String get undoAction => 'Annulla';
+
+  @override
+  String get kgUnit => 'kg';
+
+  @override
+  String get repsUnit => 'rip.';
 
   @override
   String get save => 'Salva';
@@ -612,4 +638,123 @@ class AppLocalizationsIt extends AppLocalizations {
   String lastTimeSet(String kgs, int reps, String date) {
     return 'Ultima volta $kgs kg × $reps ripetizioni · $date';
   }
+
+  @override
+  String logSetN(int n) {
+    return 'Registra serie $n';
+  }
+
+  @override
+  String updateSetN(int n) {
+    return 'Aggiorna serie $n';
+  }
+
+  @override
+  String allSetsLogged(int total) {
+    return 'Tutte le $total serie registrate';
+  }
+
+  @override
+  String get saveLog => 'Salva registro';
+
+  @override
+  String dockSetTitle(String exercise, int index, int total) {
+    return '$exercise · serie $index di $total';
+  }
+
+  @override
+  String get discardLogTitle => 'Scartare questo registro?';
+
+  @override
+  String discardLogBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count serie registrate andranno perse. Continua a registrare per riprendere da dove eri rimasto.',
+      one:
+          '$count serie registrata andrà persa. Continua a registrare per riprendere da dove eri rimasto.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get keepLogging => 'Continua a registrare';
+
+  @override
+  String get discardLog => 'Scarta';
+
+  @override
+  String captionAlsoSet(String sets, String what) {
+    return 'Anche serie $sets → $what';
+  }
+
+  @override
+  String captionAlsoChanged(String sets) {
+    return 'Cambiate anche le serie $sets';
+  }
+
+  @override
+  String captionWeight(double kgs) {
+    final intl.NumberFormat kgsNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String kgsString = kgsNumberFormat.format(kgs);
+
+    return '$kgsString kg';
+  }
+
+  @override
+  String captionReps(int reps) {
+    return '$reps ripetizioni';
+  }
+
+  @override
+  String captionWeightReps(double kgs, int reps) {
+    final intl.NumberFormat kgsNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String kgsString = kgsNumberFormat.format(kgs);
+
+    return '$kgsString kg × $reps';
+  }
+
+  @override
+  String setsRangeSpoken(int from, int to) {
+    return 'da $from a $to';
+  }
+
+  @override
+  String announceSetLogged(int n, double kgs, int reps) {
+    final intl.NumberFormat kgsNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String kgsString = kgsNumberFormat.format(kgs);
+
+    return 'Serie $n registrata, $kgsString chili, $reps ripetizioni.';
+  }
+
+  @override
+  String announceAlsoSet(String sets, String what) {
+    return 'Anche serie $sets ora $what.';
+  }
+
+  @override
+  String announceAlsoChanged(String sets) {
+    return 'Cambiate anche le serie $sets.';
+  }
+
+  @override
+  String announceNextSet(String exercise, int n, double kgs, int reps) {
+    final intl.NumberFormat kgsNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String kgsString = kgsNumberFormat.format(kgs);
+
+    return 'Prossima: $exercise, serie $n, $kgsString chili, $reps ripetizioni.';
+  }
+
+  @override
+  String get announceAllSetsLogged =>
+      'Tutte le serie registrate. Salva il registro.';
 }

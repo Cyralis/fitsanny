@@ -52,10 +52,36 @@ class AppLocalizationsDe extends AppLocalizations {
   String get dateLabel => 'Datum';
 
   @override
-  String get removeSet => 'Satz entfernen';
+  String get addSetButton => '+ Satz';
 
   @override
-  String get addSet => 'Satz hinzufügen';
+  String addSetTo(String exercise) {
+    return 'Satz zu $exercise hinzufügen';
+  }
+
+  @override
+  String setAddedTo(int n, String exercise) {
+    return 'Satz $n zu $exercise hinzugefügt';
+  }
+
+  @override
+  String removeSetN(int n) {
+    return 'Satz $n entfernen';
+  }
+
+  @override
+  String setRemovedFrom(int n, String exercise) {
+    return 'Satz $n aus $exercise entfernt';
+  }
+
+  @override
+  String get undoAction => 'Rückgängig';
+
+  @override
+  String get kgUnit => 'kg';
+
+  @override
+  String get repsUnit => 'Wdh.';
 
   @override
   String get save => 'Speichern';
@@ -619,4 +645,123 @@ class AppLocalizationsDe extends AppLocalizations {
   String lastTimeSet(String kgs, int reps, String date) {
     return 'Letztes Mal $kgs kg × $reps Wdh. · $date';
   }
+
+  @override
+  String logSetN(int n) {
+    return 'Satz $n erfassen';
+  }
+
+  @override
+  String updateSetN(int n) {
+    return 'Satz $n aktualisieren';
+  }
+
+  @override
+  String allSetsLogged(int total) {
+    return 'Alle $total Sätze erfasst';
+  }
+
+  @override
+  String get saveLog => 'Protokoll speichern';
+
+  @override
+  String dockSetTitle(String exercise, int index, int total) {
+    return '$exercise · Satz $index von $total';
+  }
+
+  @override
+  String get discardLogTitle => 'Dieses Protokoll verwerfen?';
+
+  @override
+  String discardLogBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count erfasste Sätze gehen verloren. Erfasse weiter, um dort fortzufahren, wo du aufgehört hast.',
+      one:
+          '$count erfasster Satz geht verloren. Erfasse weiter, um dort fortzufahren, wo du aufgehört hast.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get keepLogging => 'Weiter erfassen';
+
+  @override
+  String get discardLog => 'Verwerfen';
+
+  @override
+  String captionAlsoSet(String sets, String what) {
+    return 'Auch Satz $sets → $what';
+  }
+
+  @override
+  String captionAlsoChanged(String sets) {
+    return 'Auch geändert: Satz $sets';
+  }
+
+  @override
+  String captionWeight(double kgs) {
+    final intl.NumberFormat kgsNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String kgsString = kgsNumberFormat.format(kgs);
+
+    return '$kgsString kg';
+  }
+
+  @override
+  String captionReps(int reps) {
+    return '$reps Wdh.';
+  }
+
+  @override
+  String captionWeightReps(double kgs, int reps) {
+    final intl.NumberFormat kgsNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String kgsString = kgsNumberFormat.format(kgs);
+
+    return '$kgsString kg × $reps';
+  }
+
+  @override
+  String setsRangeSpoken(int from, int to) {
+    return '$from bis $to';
+  }
+
+  @override
+  String announceSetLogged(int n, double kgs, int reps) {
+    final intl.NumberFormat kgsNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String kgsString = kgsNumberFormat.format(kgs);
+
+    return 'Satz $n erfasst, $kgsString Kilogramm, $reps Wiederholungen.';
+  }
+
+  @override
+  String announceAlsoSet(String sets, String what) {
+    return 'Auch Satz $sets jetzt $what.';
+  }
+
+  @override
+  String announceAlsoChanged(String sets) {
+    return 'Auch geändert: Satz $sets.';
+  }
+
+  @override
+  String announceNextSet(String exercise, int n, double kgs, int reps) {
+    final intl.NumberFormat kgsNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String kgsString = kgsNumberFormat.format(kgs);
+
+    return 'Als Nächstes: $exercise, Satz $n, $kgsString Kilogramm, $reps Wiederholungen.';
+  }
+
+  @override
+  String get announceAllSetsLogged =>
+      'Alle Sätze erfasst. Protokoll speichern.';
 }

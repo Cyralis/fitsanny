@@ -51,10 +51,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dateLabel => 'Date';
 
   @override
-  String get removeSet => 'Remove set';
+  String get addSetButton => '+ Set';
 
   @override
-  String get addSet => 'Add set';
+  String addSetTo(String exercise) {
+    return 'Add set to $exercise';
+  }
+
+  @override
+  String setAddedTo(int n, String exercise) {
+    return 'Set $n added to $exercise';
+  }
+
+  @override
+  String removeSetN(int n) {
+    return 'Remove set $n';
+  }
+
+  @override
+  String setRemovedFrom(int n, String exercise) {
+    return 'Set $n removed from $exercise';
+  }
+
+  @override
+  String get undoAction => 'Undo';
+
+  @override
+  String get kgUnit => 'kg';
+
+  @override
+  String get repsUnit => 'reps';
 
   @override
   String get save => 'Save';
@@ -614,4 +640,122 @@ class AppLocalizationsEn extends AppLocalizations {
   String lastTimeSet(String kgs, int reps, String date) {
     return 'Last time $kgs kg × $reps reps · $date';
   }
+
+  @override
+  String logSetN(int n) {
+    return 'Log set $n';
+  }
+
+  @override
+  String updateSetN(int n) {
+    return 'Update set $n';
+  }
+
+  @override
+  String allSetsLogged(int total) {
+    return 'All $total sets logged';
+  }
+
+  @override
+  String get saveLog => 'Save log';
+
+  @override
+  String dockSetTitle(String exercise, int index, int total) {
+    return '$exercise · set $index of $total';
+  }
+
+  @override
+  String get discardLogTitle => 'Discard this log?';
+
+  @override
+  String discardLogBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count logged sets will be lost. Keep logging to continue where you left off.',
+      one:
+          '$count logged set will be lost. Keep logging to continue where you left off.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get keepLogging => 'Keep logging';
+
+  @override
+  String get discardLog => 'Discard';
+
+  @override
+  String captionAlsoSet(String sets, String what) {
+    return 'Also set $sets → $what';
+  }
+
+  @override
+  String captionAlsoChanged(String sets) {
+    return 'Also changed set $sets';
+  }
+
+  @override
+  String captionWeight(double kgs) {
+    final intl.NumberFormat kgsNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String kgsString = kgsNumberFormat.format(kgs);
+
+    return '$kgsString kg';
+  }
+
+  @override
+  String captionReps(int reps) {
+    return '$reps reps';
+  }
+
+  @override
+  String captionWeightReps(double kgs, int reps) {
+    final intl.NumberFormat kgsNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String kgsString = kgsNumberFormat.format(kgs);
+
+    return '$kgsString kg × $reps';
+  }
+
+  @override
+  String setsRangeSpoken(int from, int to) {
+    return '$from to $to';
+  }
+
+  @override
+  String announceSetLogged(int n, double kgs, int reps) {
+    final intl.NumberFormat kgsNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String kgsString = kgsNumberFormat.format(kgs);
+
+    return 'Set $n logged, $kgsString kilograms, $reps reps.';
+  }
+
+  @override
+  String announceAlsoSet(String sets, String what) {
+    return 'Also set $sets now $what.';
+  }
+
+  @override
+  String announceAlsoChanged(String sets) {
+    return 'Also changed set $sets.';
+  }
+
+  @override
+  String announceNextSet(String exercise, int n, double kgs, int reps) {
+    final intl.NumberFormat kgsNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String kgsString = kgsNumberFormat.format(kgs);
+
+    return 'Next: $exercise, set $n, $kgsString kilograms, $reps reps.';
+  }
+
+  @override
+  String get announceAllSetsLogged => 'All sets logged. Save the log.';
 }

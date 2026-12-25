@@ -283,7 +283,7 @@ class _CalendarViewState extends State<_CalendarView> {
                             ].join(' · '),
                           ),
                           trailing: const Icon(Icons.chevron_right),
-                          onTap: () => context.go('/log/edit', extra: log),
+                          onTap: () => context.push('/log/edit', extra: log),
                         ),
                     ],
                   ),

@@ -91,23 +91,7 @@ final _router = GoRouter(
             child: loggerShellRouterBuilder(context, state, child),
           ),
           routes: [
-            GoRoute(
-              path: '/log',
-              pageBuilder: _tab(const LoggerHome()),
-              routes: [
-                GoRoute(
-                  path: '/new',
-                  builder: (context, state) => const LoggerDetails(),
-                ),
-                GoRoute(
-                  path: '/edit',
-                  builder: (context, state) {
-                    final log = state.extra as Log;
-                    return LoggerDetails(logToEdit: log);
-                  },
-                ),
-              ],
-            ),
+            GoRoute(path: '/log', pageBuilder: _tab(const LoggerHome())),
           ],
         ),
         GoRoute(path: '/goals', pageBuilder: _tab(const GoalsPage())),
@@ -131,8 +115,20 @@ final _router = GoRouter(
         ),
       ],
     ),
-    // Full-screen pages: no shell app bar or bottom bar. '/goals/new' comes
-    // before '/goals/:id' so "new" is not read as an id.
+    // Full-screen pages: no shell app bar or bottom bar. A log in progress has
+    // no bottom bar, so no stray tap reaches the centre button or a tab.
+    // '/goals/new' comes before '/goals/:id' so "new" is not read as an id.
+    GoRoute(
+      path: '/log/new',
+      builder: (context, state) => const LoggerDetails(),
+    ),
+    GoRoute(
+      path: '/log/edit',
+      builder: (context, state) {
+        final log = state.extra as Log;
+        return LoggerDetails(logToEdit: log);
+      },
+    ),
     GoRoute(
       path: '/goals/new',
       builder: (context, state) => const GoalFormPage(),

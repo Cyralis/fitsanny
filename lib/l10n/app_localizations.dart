@@ -160,17 +160,53 @@ abstract class AppLocalizations {
   /// **'Date'**
   String get dateLabel;
 
-  /// No description provided for @removeSet.
+  /// No description provided for @addSetButton.
   ///
   /// In en, this message translates to:
-  /// **'Remove set'**
-  String get removeSet;
+  /// **'+ Set'**
+  String get addSetButton;
 
-  /// No description provided for @addSet.
+  /// No description provided for @addSetTo.
   ///
   /// In en, this message translates to:
-  /// **'Add set'**
-  String get addSet;
+  /// **'Add set to {exercise}'**
+  String addSetTo(String exercise);
+
+  /// No description provided for @setAddedTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Set {n} added to {exercise}'**
+  String setAddedTo(int n, String exercise);
+
+  /// No description provided for @removeSetN.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove set {n}'**
+  String removeSetN(int n);
+
+  /// No description provided for @setRemovedFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Set {n} removed from {exercise}'**
+  String setRemovedFrom(int n, String exercise);
+
+  /// No description provided for @undoAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undoAction;
+
+  /// No description provided for @kgUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'kg'**
+  String get kgUnit;
+
+  /// No description provided for @repsUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'reps'**
+  String get repsUnit;
 
   /// No description provided for @save.
   ///
@@ -969,6 +1005,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Last time {kgs} kg × {reps} reps · {date}'**
   String lastTimeSet(String kgs, int reps, String date);
+
+  /// No description provided for @logSetN.
+  ///
+  /// In en, this message translates to:
+  /// **'Log set {n}'**
+  String logSetN(int n);
+
+  /// No description provided for @updateSetN.
+  ///
+  /// In en, this message translates to:
+  /// **'Update set {n}'**
+  String updateSetN(int n);
+
+  /// No description provided for @allSetsLogged.
+  ///
+  /// In en, this message translates to:
+  /// **'All {total} sets logged'**
+  String allSetsLogged(int total);
+
+  /// No description provided for @saveLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Save log'**
+  String get saveLog;
+
+  /// No description provided for @dockSetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{exercise} · set {index} of {total}'**
+  String dockSetTitle(String exercise, int index, int total);
+
+  /// No description provided for @discardLogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard this log?'**
+  String get discardLogTitle;
+
+  /// No description provided for @discardLogBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} logged set will be lost. Keep logging to continue where you left off.} other{{count} logged sets will be lost. Keep logging to continue where you left off.}}'**
+  String discardLogBody(int count);
+
+  /// No description provided for @keepLogging.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep logging'**
+  String get keepLogging;
+
+  /// No description provided for @discardLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get discardLog;
+
+  /// No description provided for @captionAlsoSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Also set {sets} → {what}'**
+  String captionAlsoSet(String sets, String what);
+
+  /// No description provided for @captionAlsoChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Also changed set {sets}'**
+  String captionAlsoChanged(String sets);
+
+  /// No description provided for @captionWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'{kgs} kg'**
+  String captionWeight(double kgs);
+
+  /// No description provided for @captionReps.
+  ///
+  /// In en, this message translates to:
+  /// **'{reps} reps'**
+  String captionReps(int reps);
+
+  /// No description provided for @captionWeightReps.
+  ///
+  /// In en, this message translates to:
+  /// **'{kgs} kg × {reps}'**
+  String captionWeightReps(double kgs, int reps);
+
+  /// No description provided for @setsRangeSpoken.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} to {to}'**
+  String setsRangeSpoken(int from, int to);
+
+  /// No description provided for @announceSetLogged.
+  ///
+  /// In en, this message translates to:
+  /// **'Set {n} logged, {kgs} kilograms, {reps} reps.'**
+  String announceSetLogged(int n, double kgs, int reps);
+
+  /// No description provided for @announceAlsoSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Also set {sets} now {what}.'**
+  String announceAlsoSet(String sets, String what);
+
+  /// No description provided for @announceAlsoChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Also changed set {sets}.'**
+  String announceAlsoChanged(String sets);
+
+  /// No description provided for @announceNextSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Next: {exercise}, set {n}, {kgs} kilograms, {reps} reps.'**
+  String announceNextSet(String exercise, int n, double kgs, int reps);
+
+  /// No description provided for @announceAllSetsLogged.
+  ///
+  /// In en, this message translates to:
+  /// **'All sets logged. Save the log.'**
+  String get announceAllSetsLogged;
 }
 
 class _AppLocalizationsDelegate

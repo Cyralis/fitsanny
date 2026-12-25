@@ -31,8 +31,48 @@
     }
   },
   "dateLabel": "Date",
-  "removeSet": "Remove set",
-  "addSet": "Add set",
+  "addSetButton": "+ Set",
+  "addSetTo": "Add set to {exercise}",
+  "@addSetTo": {
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      }
+    }
+  },
+  "setAddedTo": "Set {n} added to {exercise}",
+  "@setAddedTo": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "exercise": {
+        "type": "String"
+      }
+    }
+  },
+  "removeSetN": "Remove set {n}",
+  "@removeSetN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "setRemovedFrom": "Set {n} removed from {exercise}",
+  "@setRemovedFrom": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "exercise": {
+        "type": "String"
+      }
+    }
+  },
+  "undoAction": "Undo",
+  "kgUnit": "kg",
+  "repsUnit": "reps",
   "save": "Save",
   "cancel": "Cancel",
   "myGoalsTitle": "My goals",
@@ -465,5 +505,167 @@
         "type": "String"
       }
     }
-  }
+  },
+  "logSetN": "Log set {n}",
+  "@logSetN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "updateSetN": "Update set {n}",
+  "@updateSetN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "allSetsLogged": "All {total} sets logged",
+  "@allSetsLogged": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "saveLog": "Save log",
+  "dockSetTitle": "{exercise} · set {index} of {total}",
+  "@dockSetTitle": {
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      },
+      "index": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "discardLogTitle": "Discard this log?",
+  "discardLogBody": "{count, plural, one{{count} logged set will be lost. Keep logging to continue where you left off.} other{{count} logged sets will be lost. Keep logging to continue where you left off.}}",
+  "@discardLogBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "keepLogging": "Keep logging",
+  "discardLog": "Discard",
+  "captionAlsoSet": "Also set {sets} → {what}",
+  "@captionAlsoSet": {
+    "placeholders": {
+      "sets": {
+        "type": "String"
+      },
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "captionAlsoChanged": "Also changed set {sets}",
+  "@captionAlsoChanged": {
+    "placeholders": {
+      "sets": {
+        "type": "String"
+      }
+    }
+  },
+  "captionWeight": "{kgs} kg",
+  "@captionWeight": {
+    "placeholders": {
+      "kgs": {
+        "type": "double",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "captionReps": "{reps} reps",
+  "@captionReps": {
+    "placeholders": {
+      "reps": {
+        "type": "int"
+      }
+    }
+  },
+  "captionWeightReps": "{kgs} kg × {reps}",
+  "@captionWeightReps": {
+    "placeholders": {
+      "kgs": {
+        "type": "double",
+        "format": "decimalPattern"
+      },
+      "reps": {
+        "type": "int"
+      }
+    }
+  },
+  "setsRangeSpoken": "{from} to {to}",
+  "@setsRangeSpoken": {
+    "placeholders": {
+      "from": {
+        "type": "int"
+      },
+      "to": {
+        "type": "int"
+      }
+    }
+  },
+  "announceSetLogged": "Set {n} logged, {kgs} kilograms, {reps} reps.",
+  "@announceSetLogged": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "kgs": {
+        "type": "double",
+        "format": "decimalPattern"
+      },
+      "reps": {
+        "type": "int"
+      }
+    }
+  },
+  "announceAlsoSet": "Also set {sets} now {what}.",
+  "@announceAlsoSet": {
+    "placeholders": {
+      "sets": {
+        "type": "String"
+      },
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "announceAlsoChanged": "Also changed set {sets}.",
+  "@announceAlsoChanged": {
+    "placeholders": {
+      "sets": {
+        "type": "String"
+      }
+    }
+  },
+  "announceNextSet": "Next: {exercise}, set {n}, {kgs} kilograms, {reps} reps.",
+  "@announceNextSet": {
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      },
+      "n": {
+        "type": "int"
+      },
+      "kgs": {
+        "type": "double",
+        "format": "decimalPattern"
+      },
+      "reps": {
+        "type": "int"
+      }
+    }
+  },
+  "announceAllSetsLogged": "All sets logged. Save the log."
 }
