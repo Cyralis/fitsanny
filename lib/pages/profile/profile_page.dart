@@ -104,7 +104,8 @@ class _ProfilePageState extends State<ProfilePage> {
       if (saved) {
         messenger.showSnackBar(SnackBar(content: Text(l10n.exportSaved)));
       }
-    } catch (_) {
+    } catch (e, stackTrace) {
+      debugPrint('Database export failed: $e\n$stackTrace');
       messenger.showSnackBar(SnackBar(content: Text(l10n.exportFailed)));
     } finally {
       if (mounted) setState(() => _exporting = false);
