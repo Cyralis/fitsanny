@@ -370,6 +370,12 @@ abstract class AppLocalizations {
   /// **'Log'**
   String get logTooltip;
 
+  /// No description provided for @startLogTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Start log'**
+  String get startLogTooltip;
+
   /// No description provided for @goalsTooltip.
   ///
   /// In en, this message translates to:

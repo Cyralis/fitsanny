@@ -52,6 +52,7 @@
   "homeTooltip": "Home",
   "trainingTooltip": "Allenamento",
   "logTooltip": "Registro",
+  "startLogTooltip": "Avvia registro",
   "goalsTooltip": "Obiettivi",
   "pleaseChooseTraining": "Scegli prima un allenamento",
   "goalTypeLabel": "Tipo di obiettivo",

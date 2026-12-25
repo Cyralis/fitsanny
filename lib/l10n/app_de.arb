@@ -52,6 +52,7 @@
   "homeTooltip": "Startseite",
   "trainingTooltip": "Training",
   "logTooltip": "Protokoll",
+  "startLogTooltip": "Protokoll starten",
   "goalsTooltip": "Ziele",
   "pleaseChooseTraining": "Wähle zuerst ein Training",
   "goalTypeLabel": "Zieltyp",

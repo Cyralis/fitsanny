@@ -169,6 +169,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get logTooltip => 'Registro';
 
   @override
+  String get startLogTooltip => 'Avvia registro';
+
+  @override
   String get goalsTooltip => 'Obiettivi';
 
   @override
