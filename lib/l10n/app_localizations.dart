@@ -202,6 +202,12 @@ abstract class AppLocalizations {
   /// **'{kgs} kg × {reps} reps'**
   String goalSubtitle(double kgs, int reps);
 
+  /// No description provided for @goalSubtitleFreeWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Free weight × {reps} reps'**
+  String goalSubtitleFreeWeight(int reps);
+
   /// No description provided for @addGoalTitle.
   ///
   /// In en, this message translates to:
@@ -213,6 +219,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Edit goal'**
   String get editGoalTitle;
+
+  /// No description provided for @confirmDeleteGoalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete goal?'**
+  String get confirmDeleteGoalTitle;
+
+  /// No description provided for @confirmDeleteGoalMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This goal will be removed. This cannot be undone.'**
+  String get confirmDeleteGoalMessage;
 
   /// No description provided for @exerciseLabel.
   ///
@@ -316,6 +334,18 @@ abstract class AppLocalizations {
   /// **'Training deleted, but the backup failed.'**
   String get deletedBackupFailed;
 
+  /// No description provided for @deleteTrainingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete training?'**
+  String get deleteTrainingTitle;
+
+  /// No description provided for @deleteTrainingMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{title}\" and its workout history will be permanently deleted. This cannot be undone.'**
+  String deleteTrainingMessage(String title);
+
   /// No description provided for @exerciseSavedBackupFailed.
   ///
   /// In en, this message translates to:
@@ -381,6 +411,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reorder exercise'**
   String get reorderExerciseTooltip;
+
+  /// No description provided for @deleteExerciseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete exercise?'**
+  String get deleteExerciseTitle;
+
+  /// No description provided for @deleteExerciseMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This exercise will be removed from the training.'**
+  String get deleteExerciseMessage;
 
   /// No description provided for @calendarTooltip.
   ///

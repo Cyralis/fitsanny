@@ -49,8 +49,18 @@
       }
     }
   },
+  "goalSubtitleFreeWeight": "Free weight × {reps} reps",
+  "@goalSubtitleFreeWeight": {
+    "placeholders": {
+      "reps": {
+        "type": "int"
+      }
+    }
+  },
   "addGoalTitle": "Add goal",
   "editGoalTitle": "Edit goal",
+  "confirmDeleteGoalTitle": "Delete goal?",
+  "confirmDeleteGoalMessage": "This goal will be removed. This cannot be undone.",
   "exerciseLabel": "Exercise",
   "targetRepsLabel": "Target reps",
   "targetKgsLabel": "Target weight (kg)",
@@ -75,6 +85,15 @@
   "repsLabel": "Reps",
   "errorPrefix": "Error: {message}",
   "deletedBackupFailed": "Training deleted, but the backup failed.",
+  "deleteTrainingTitle": "Delete training?",
+  "deleteTrainingMessage": "\"{title}\" and its workout history will be permanently deleted. This cannot be undone.",
+  "@deleteTrainingMessage": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "exerciseSavedBackupFailed": "Exercise saved, but the backup failed.",
   "@errorPrefix": {
     "placeholders": {
@@ -93,6 +112,8 @@
   "goalTypeWeight": "Weight",
   "setsLabel": "Sets",
   "reorderExerciseTooltip": "Reorder exercise",
+  "deleteExerciseTitle": "Delete exercise?",
+  "deleteExerciseMessage": "This exercise will be removed from the training.",
   "calendarTooltip": "Calendar",
   "calendarTitle": "Performance calendar",
   "previousMonthTooltip": "Previous month",

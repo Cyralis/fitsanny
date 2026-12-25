@@ -129,9 +129,9 @@ class LogRepository {
           id: logId,
           trainingId: row['training_id'] as int,
           trainingName: row['training_name'] as String?,
-          createdAt: row['created_at'] == null
-              ? null
-              : DateTime.tryParse(row['created_at'] as String),
+          createdAt:
+              DateTime.tryParse(row['created_at'] as String? ?? '') ??
+              DateTime.now(),
           sets: const [],
         ),
       );

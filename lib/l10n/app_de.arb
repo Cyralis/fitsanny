@@ -17,8 +17,11 @@
   "myGoalsTitle": "Meine Ziele",
   "noGoalsSetYet": "Noch keine Ziele",
   "goalSubtitle": "{kgs} kg × {reps} Wdh.",
+  "goalSubtitleFreeWeight": "Freies Gewicht × {reps} Wdh.",
   "addGoalTitle": "Ziel hinzufügen",
   "editGoalTitle": "Ziel bearbeiten",
+  "confirmDeleteGoalTitle": "Ziel löschen?",
+  "confirmDeleteGoalMessage": "Dieses Ziel wird entfernt. Das kann nicht rückgängig gemacht werden.",
   "exerciseLabel": "Übung",
   "targetRepsLabel": "Ziel-Wdh.",
   "targetKgsLabel": "Zielgewicht (kg)",
@@ -36,6 +39,15 @@
   "repsLabel": "Wdh.",
   "errorPrefix": "Fehler: {message}",
   "deletedBackupFailed": "Training gelöscht, aber das Backup ist fehlgeschlagen.",
+  "deleteTrainingTitle": "Training löschen?",
+  "deleteTrainingMessage": "\"{title}\" und sein Trainingsverlauf werden dauerhaft gelöscht. Dies kann nicht rückgängig gemacht werden.",
+  "@deleteTrainingMessage": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "exerciseSavedBackupFailed": "Übung gespeichert, aber das Backup ist fehlgeschlagen.",
   "homeTooltip": "Startseite",
   "trainingTooltip": "Training",
@@ -47,6 +59,8 @@
   "goalTypeWeight": "Gewicht",
   "setsLabel": "Sätze",
   "reorderExerciseTooltip": "Übung neu anordnen",
+  "deleteExerciseTitle": "Übung löschen?",
+  "deleteExerciseMessage": "Diese Übung wird aus dem Training entfernt.",
   "calendarTooltip": "Kalender",
   "calendarTitle": "Leistungskalender",
   "previousMonthTooltip": "Vorheriger Monat",

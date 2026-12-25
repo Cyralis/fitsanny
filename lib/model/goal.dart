@@ -40,6 +40,10 @@ class Goal extends Equatable {
     };
   }
 
+  /// A weight goal saved at 0 kg means the exercise is done with free weight
+  /// (no load to target). Stored as 0 kg, so no schema change is needed.
+  bool get isFreeWeight => type == GoalType.weight && kgs == 0;
+
   @override
   String toString() {
     return 'Goal { id: $id, exerciseId: $exerciseId, reps: $reps, kgs: $kgs, type: $type }';

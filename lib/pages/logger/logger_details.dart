@@ -74,7 +74,11 @@ class _LoggerDetailsState extends State<LoggerDetails> {
 
     if (mounted) {
       setState(() {
-        log = Log(trainingId: training.id!, sets: newSets);
+        log = Log(
+          trainingId: training.id!,
+          sets: newSets,
+          createdAt: DateTime.now(),
+        );
         isLoading = false;
       });
     }
@@ -258,10 +262,20 @@ class _LoggerDetailsState extends State<LoggerDetails> {
                 FilledButton(
                   onPressed: () {
                     HapticFeedback.mediumImpact();
-                    _formKey.currentState?.save();
+                    final formState = _formKey.currentState;
+                    if (formState == null || !formState.saveAndValidate()) {
+                      // Field errors are shown inline; the snackbar covers
+                      // sets scrolled out of view.
+                      ScaffoldMessenger.of(context)
+                        ..hideCurrentSnackBar()
+                        ..showSnackBar(
+                          SnackBar(content: Text(l10n.invalidNumber)),
+                        );
+                      return;
+                    }
                     final temp = <String, Map<String, dynamic>>{};
 
-                    for (final entry in _formKey.currentState!.fields.entries) {
+                    for (final entry in formState.fields.entries) {
                       final match = RegExp(
                         r'^(kgs|reps)_(\d+)_(\d+)$',
                       ).firstMatch(entry.key);
@@ -285,17 +299,17 @@ class _LoggerDetailsState extends State<LoggerDetails> {
                       temp[key]![fieldType] = entry.value.value;
                     }
 
-                    // Convert to Set objects
+                    // Validated above: every stepper holds a non-null value.
                     final sets = temp.values.map((m) {
                       return Set(
                         exerciseId: m['exerciseId'] as int,
-                        kgs: (m['kgs'] ?? 0),
-                        reps: (m['reps'] ?? 0),
+                        kgs: (m['kgs'] as num).toDouble(),
+                        reps: (m['reps'] as num).toInt(),
                       );
                     }).toList();
 
                     if (log != null) {
-                      final date = _formKey.currentState?.fields['date']?.value;
+                      final date = formState.fields['date']?.value;
                       final updatedLog = log!.copyWith(
                         sets: sets,
                         createdAt: date,

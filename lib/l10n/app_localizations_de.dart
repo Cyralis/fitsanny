@@ -80,10 +80,22 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String goalSubtitleFreeWeight(int reps) {
+    return 'Freies Gewicht × $reps Wdh.';
+  }
+
+  @override
   String get addGoalTitle => 'Ziel hinzufügen';
 
   @override
   String get editGoalTitle => 'Ziel bearbeiten';
+
+  @override
+  String get confirmDeleteGoalTitle => 'Ziel löschen?';
+
+  @override
+  String get confirmDeleteGoalMessage =>
+      'Dieses Ziel wird entfernt. Das kann nicht rückgängig gemacht werden.';
 
   @override
   String get exerciseLabel => 'Übung';
@@ -143,6 +155,14 @@ class AppLocalizationsDe extends AppLocalizations {
       'Training gelöscht, aber das Backup ist fehlgeschlagen.';
 
   @override
+  String get deleteTrainingTitle => 'Training löschen?';
+
+  @override
+  String deleteTrainingMessage(String title) {
+    return '\"$title\" und sein Trainingsverlauf werden dauerhaft gelöscht. Dies kann nicht rückgängig gemacht werden.';
+  }
+
+  @override
   String get exerciseSavedBackupFailed =>
       'Übung gespeichert, aber das Backup ist fehlgeschlagen.';
 
@@ -175,6 +195,13 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get reorderExerciseTooltip => 'Übung neu anordnen';
+
+  @override
+  String get deleteExerciseTitle => 'Übung löschen?';
+
+  @override
+  String get deleteExerciseMessage =>
+      'Diese Übung wird aus dem Training entfernt.';
 
   @override
   String get calendarTooltip => 'Kalender';

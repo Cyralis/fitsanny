@@ -86,6 +86,8 @@ class _GoalsPageState extends State<GoalsPage> {
                       name: 'kgs',
                       label: l10n.targetKgsLabel,
                       initialValue: goal?.kgs ?? 20.0,
+                      // 0 kg = free weight; the stepper allows 0 and clamps at it.
+                      minValue: 0,
                     ),
                     FormStepper(
                       name: 'reps',
@@ -127,6 +129,33 @@ class _GoalsPageState extends State<GoalsPage> {
               ],
             );
           },
+        );
+      },
+    );
+  }
+
+  void _confirmDeleteGoal(BuildContext context, Goal goal) {
+    showDialog(
+      context: context,
+      builder: (dialogContext) {
+        final l10n = AppLocalizations.of(dialogContext)!;
+        return AlertDialog(
+          title: Text(l10n.confirmDeleteGoalTitle),
+          content: Text(l10n.confirmDeleteGoalMessage),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: Text(l10n.cancel),
+            ),
+            FilledButton(
+              onPressed: () {
+                HapticFeedback.mediumImpact();
+                dialogContext.read<GoalCubit>().deleteGoal(goal.id!);
+                Navigator.pop(dialogContext);
+              },
+              child: Text(l10n.delete),
+            ),
+          ],
         );
       },
     );
@@ -192,7 +221,9 @@ class _GoalsPageState extends State<GoalsPage> {
                                 names[goal.exerciseId] ?? l10n.unknownExercise,
                               ),
                               subtitle: Text(
-                                l10n.goalSubtitle(goal.kgs, goal.reps),
+                                goal.isFreeWeight
+                                    ? l10n.goalSubtitleFreeWeight(goal.reps)
+                                    : l10n.goalSubtitle(goal.kgs, goal.reps),
                               ),
                               trailing: Row(
                                 mainAxisSize: MainAxisSize.min,
@@ -206,12 +237,8 @@ class _GoalsPageState extends State<GoalsPage> {
                                   IconButton(
                                     tooltip: l10n.delete,
                                     icon: const Icon(Icons.delete_outline),
-                                    onPressed: () {
-                                      HapticFeedback.mediumImpact();
-                                      context.read<GoalCubit>().deleteGoal(
-                                        goal.id!,
-                                      );
-                                    },
+                                    onPressed: () =>
+                                        _confirmDeleteGoal(context, goal),
                                   ),
                                 ],
                               ),

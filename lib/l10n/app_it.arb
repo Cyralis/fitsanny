@@ -17,8 +17,11 @@
   "myGoalsTitle": "I miei obiettivi",
   "noGoalsSetYet": "Nessun obiettivo",
   "goalSubtitle": "{kgs} kg × {reps} rip.",
+  "goalSubtitleFreeWeight": "Peso libero × {reps} rip.",
   "addGoalTitle": "Aggiungi obiettivo",
   "editGoalTitle": "Modifica obiettivo",
+  "confirmDeleteGoalTitle": "Eliminare l'obiettivo?",
+  "confirmDeleteGoalMessage": "Questo obiettivo verrà rimosso. L'operazione non può essere annullata.",
   "exerciseLabel": "Esercizio",
   "targetRepsLabel": "Ripetizioni obiettivo",
   "targetKgsLabel": "Peso obiettivo (kg)",
@@ -36,6 +39,15 @@
   "repsLabel": "Rip.",
   "errorPrefix": "Errore: {message}",
   "deletedBackupFailed": "Allenamento eliminato, ma il backup non è riuscito.",
+  "deleteTrainingTitle": "Eliminare l'allenamento?",
+  "deleteTrainingMessage": "\"{title}\" e la sua cronologia degli allenamenti verranno eliminati in modo permanente. Operazione irreversibile.",
+  "@deleteTrainingMessage": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
   "exerciseSavedBackupFailed": "Esercizio salvato, ma il backup non è riuscito.",
   "homeTooltip": "Home",
   "trainingTooltip": "Allenamento",
@@ -47,6 +59,8 @@
   "goalTypeWeight": "Peso",
   "setsLabel": "Serie",
   "reorderExerciseTooltip": "Riordina esercizio",
+  "deleteExerciseTitle": "Eliminare l'esercizio?",
+  "deleteExerciseMessage": "Questo esercizio verrà rimosso dall'allenamento.",
   "calendarTooltip": "Calendario",
   "calendarTitle": "Calendario delle prestazioni",
   "previousMonthTooltip": "Mese precedente",
