@@ -406,6 +406,18 @@ abstract class AppLocalizations {
   /// **'Reorder exercise'**
   String get reorderExerciseTooltip;
 
+  /// No description provided for @deleteExerciseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete exercise?'**
+  String get deleteExerciseTitle;
+
+  /// No description provided for @deleteExerciseMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This exercise will be removed from the training.'**
+  String get deleteExerciseMessage;
+
   /// No description provided for @calendarTooltip.
   ///
   /// In en, this message translates to:

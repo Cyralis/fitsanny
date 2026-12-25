@@ -18,6 +18,28 @@ class ExerciseRow extends StatelessWidget {
     required this.onDelete,
   });
 
+  Future<void> _confirmDelete(BuildContext context) async {
+    final l10n = AppLocalizations.of(context)!;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.deleteExerciseTitle),
+        content: Text(l10n.deleteExerciseMessage),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(l10n.delete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) onDelete();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -42,10 +64,13 @@ class ExerciseRow extends StatelessWidget {
                   children: [
                     ReorderableDragStartListener(
                       index: exerciseIndex,
-                      child: IconButton(
-                        tooltip: l10n.reorderExerciseTooltip,
-                        onPressed: () {},
-                        icon: const Icon(Icons.drag_handle),
+                      child: Tooltip(
+                        message: l10n.reorderExerciseTooltip,
+                        child: const SizedBox(
+                          width: 48,
+                          height: 48,
+                          child: Icon(Icons.drag_handle),
+                        ),
                       ),
                     ),
                     Expanded(
@@ -58,7 +83,7 @@ class ExerciseRow extends StatelessWidget {
                     IconButton(
                       tooltip: l10n.delete,
                       icon: const Icon(Icons.delete_outline),
-                      onPressed: onDelete,
+                      onPressed: () => _confirmDelete(context),
                     ),
                   ],
                 ),
