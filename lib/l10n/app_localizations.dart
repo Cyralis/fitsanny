@@ -202,6 +202,12 @@ abstract class AppLocalizations {
   /// **'{kgs} kg × {reps} reps'**
   String goalSubtitle(double kgs, int reps);
 
+  /// No description provided for @goalSubtitleFreeWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Free weight × {reps} reps'**
+  String goalSubtitleFreeWeight(int reps);
+
   /// No description provided for @addGoalTitle.
   ///
   /// In en, this message translates to:

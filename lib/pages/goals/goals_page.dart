@@ -86,6 +86,8 @@ class _GoalsPageState extends State<GoalsPage> {
                       name: 'kgs',
                       label: l10n.targetKgsLabel,
                       initialValue: goal?.kgs ?? 20.0,
+                      // 0 kg = free weight; the stepper allows 0 and clamps at it.
+                      minValue: 0,
                     ),
                     FormStepper(
                       name: 'reps',
@@ -219,7 +221,9 @@ class _GoalsPageState extends State<GoalsPage> {
                                 names[goal.exerciseId] ?? l10n.unknownExercise,
                               ),
                               subtitle: Text(
-                                l10n.goalSubtitle(goal.kgs, goal.reps),
+                                goal.isFreeWeight
+                                    ? l10n.goalSubtitleFreeWeight(goal.reps)
+                                    : l10n.goalSubtitle(goal.kgs, goal.reps),
                               ),
                               trailing: Row(
                                 mainAxisSize: MainAxisSize.min,

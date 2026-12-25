@@ -17,6 +17,7 @@
   "myGoalsTitle": "I miei obiettivi",
   "noGoalsSetYet": "Nessun obiettivo",
   "goalSubtitle": "{kgs} kg × {reps} rip.",
+  "goalSubtitleFreeWeight": "Peso libero × {reps} rip.",
   "addGoalTitle": "Aggiungi obiettivo",
   "editGoalTitle": "Modifica obiettivo",
   "confirmDeleteGoalTitle": "Eliminare l'obiettivo?",
