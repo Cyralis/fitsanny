@@ -10,8 +10,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-class ProfilePage extends StatelessWidget {
+class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
+
+  @override
+  State<ProfilePage> createState() => _ProfilePageState();
+}
+
+class _ProfilePageState extends State<ProfilePage> {
+  bool _exporting = false;
 
   @override
   Widget build(BuildContext context) {
@@ -57,11 +64,20 @@ class ProfilePage extends StatelessWidget {
               ListTile(
                 title: Text(l10n.exportData),
                 subtitle: Text(l10n.exportDataHint),
-                trailing: const Icon(Icons.download),
-                onTap: () {
-                  HapticFeedback.selectionClick();
-                  _exportDatabase(context);
-                },
+                enabled: !_exporting,
+                trailing: _exporting
+                    ? const SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.download),
+                onTap: _exporting
+                    ? null
+                    : () {
+                        HapticFeedback.selectionClick();
+                        _exportDatabase(context);
+                      },
               ),
             ],
           ),
@@ -73,6 +89,7 @@ class ProfilePage extends StatelessWidget {
   Future<void> _exportDatabase(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
     final l10n = AppLocalizations.of(context)!;
+    setState(() => _exporting = true);
     try {
       final databaseCubit = context.read<DatabaseCubit>();
       final databasePath = await databaseCubit.databasePath;
@@ -87,8 +104,10 @@ class ProfilePage extends StatelessWidget {
       if (saved) {
         messenger.showSnackBar(SnackBar(content: Text(l10n.exportSaved)));
       }
-    } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(l10n.exportFailed('$e'))));
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.exportFailed)));
+    } finally {
+      if (mounted) setState(() => _exporting = false);
     }
   }
 }

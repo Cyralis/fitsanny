@@ -163,5 +163,5 @@
   "exportData": "Daten exportieren",
   "exportDataHint": "Eine Kopie deiner Datenbank speichern",
   "exportSaved": "Datenbankexport gespeichert",
-  "exportFailed": "Export fehlgeschlagen: {message}"
+  "exportFailed": "Export fehlgeschlagen. Bitte versuche es erneut."
 }

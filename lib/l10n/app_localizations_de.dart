@@ -426,7 +426,5 @@ class AppLocalizationsDe extends AppLocalizations {
   String get exportSaved => 'Datenbankexport gespeichert';
 
   @override
-  String exportFailed(String message) {
-    return 'Export fehlgeschlagen: $message';
-  }
+  String get exportFailed => 'Export fehlgeschlagen. Bitte versuche es erneut.';
 }
