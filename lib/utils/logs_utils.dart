@@ -25,7 +25,9 @@ List<Log> fromLogsWithSetMapToFlutterClasses(List<Map<String, Object?>> rows) {
         id: logId,
         trainingId: row['training_id'] as int,
         trainingName: row['training_name'] as String?,
-        createdAt: DateTime.tryParse(row['created_at'] as String),
+        createdAt:
+            DateTime.tryParse(row['created_at'] as String? ?? '') ??
+            DateTime.now(),
         sets: [
           Set(
             id: row['set_id'] as int,

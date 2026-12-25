@@ -1,19 +1,15 @@
 import 'package:fitsanny/bloc/exercise_name/exercise_name_cubit.dart';
 import 'package:fitsanny/bloc/goal/goal_cubit.dart';
 import 'package:fitsanny/bloc/goal/goal_state.dart';
-import 'package:fitsanny/components/app_dropdown.dart';
 import 'package:fitsanny/components/empty_state.dart';
-import 'package:fitsanny/components/form_builder_exercise_search.dart';
-import 'package:fitsanny/components/form_stepper.dart';
-import 'package:fitsanny/components/labeled_field.dart';
 import 'package:fitsanny/components/list_card.dart';
 import 'package:fitsanny/model/goal.dart';
 import 'package:fitsanny/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_form_builder/flutter_form_builder.dart';
 import 'package:fitsanny/l10n/app_localizations.dart';
+import 'package:go_router/go_router.dart';
 
 class GoalsPage extends StatefulWidget {
   const GoalsPage({super.key});
@@ -28,110 +24,6 @@ class _GoalsPageState extends State<GoalsPage> {
     super.initState();
     context.read<GoalCubit>().loadGoals();
     context.read<ExerciseNameCubit>().loadExerciseNames();
-  }
-
-  void _showGoalForm(BuildContext context, [Goal? goal]) {
-    final formKey = GlobalKey<FormBuilderState>();
-
-    showDialog(
-      context: context,
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, setState) {
-            final l10n = AppLocalizations.of(context)!;
-            return AlertDialog(
-              scrollable: true,
-              title: Text(
-                goal == null
-                    ? AppLocalizations.of(context)!.addGoalTitle
-                    : AppLocalizations.of(context)!.editGoalTitle,
-              ),
-              content: FormBuilder(
-                key: formKey,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: AppSpacing.md,
-                  children: [
-                    BlocBuilder<ExerciseNameCubit, ExerciseNamesState>(
-                      builder: (context, state) {
-                        if (state is ExerciseNamesLoaded) {
-                          return FormBuilderExerciseSearch(
-                            name: 'exercise_id',
-                            initialValue: goal?.exerciseId,
-                            labelText: l10n.exerciseLabel,
-                            items: state.exerciseNames,
-                            validator: (value) =>
-                                value == null ? l10n.selectExercise : null,
-                          );
-                        }
-                        return const CircularProgressIndicator();
-                      },
-                    ),
-                    LabeledField(
-                      label: l10n.goalTypeLabel,
-                      child: FormBuilderField<GoalType>(
-                        name: 'target_type',
-                        initialValue: goal?.type ?? GoalType.weight,
-                        builder: (field) => AppDropdown<GoalType>(
-                          value: field.value,
-                          items: {
-                            GoalType.weight: l10n.goalTypeWeight,
-                            GoalType.reps: l10n.goalTypeReps,
-                          },
-                          onChanged: field.didChange,
-                        ),
-                      ),
-                    ),
-                    FormStepper(
-                      name: 'kgs',
-                      label: l10n.targetKgsLabel,
-                      initialValue: goal?.kgs ?? 20.0,
-                      // 0 kg = free weight; the stepper allows 0 and clamps at it.
-                      minValue: 0,
-                    ),
-                    FormStepper(
-                      name: 'reps',
-                      label: l10n.targetRepsLabel,
-                      initialValue: goal?.reps.toDouble() ?? 10,
-                      isInteger: true,
-                    ),
-                  ],
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: Text(AppLocalizations.of(context)!.cancel),
-                ),
-                FilledButton(
-                  onPressed: () {
-                    if (formKey.currentState?.saveAndValidate() ?? false) {
-                      HapticFeedback.mediumImpact();
-                      final values = formKey.currentState!.value;
-                      final newGoal = Goal(
-                        id: goal?.id,
-                        exerciseId: values['exercise_id'],
-                        reps: (values['reps'] as num).toInt(),
-                        kgs: (values['kgs'] as num).toDouble(),
-                        type: values['target_type'],
-                      );
-
-                      if (goal == null) {
-                        dialogContext.read<GoalCubit>().addGoal(newGoal);
-                      } else {
-                        dialogContext.read<GoalCubit>().updateGoal(newGoal);
-                      }
-                      Navigator.pop(context);
-                    }
-                  },
-                  child: Text(AppLocalizations.of(context)!.save),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
   }
 
   void _confirmDeleteGoal(BuildContext context, Goal goal) {
@@ -180,7 +72,7 @@ class _GoalsPageState extends State<GoalsPage> {
               tooltip: l10n.addGoalTitle,
               onPressed: () {
                 HapticFeedback.selectionClick();
-                _showGoalForm(context);
+                context.push('/goals/new');
               },
               icon: const Icon(Icons.add),
             ),
@@ -225,14 +117,20 @@ class _GoalsPageState extends State<GoalsPage> {
                                     ? l10n.goalSubtitleFreeWeight(goal.reps)
                                     : l10n.goalSubtitle(goal.kgs, goal.reps),
                               ),
+                              onTap: () {
+                                HapticFeedback.selectionClick();
+                                context.push('/goals/${goal.id}');
+                              },
                               trailing: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   IconButton(
                                     tooltip: l10n.edit,
                                     icon: const Icon(Icons.edit_outlined),
-                                    onPressed: () =>
-                                        _showGoalForm(context, goal),
+                                    onPressed: () => context.push(
+                                      '/goals/${goal.id}/edit',
+                                      extra: goal,
+                                    ),
                                   ),
                                   IconButton(
                                     tooltip: l10n.delete,

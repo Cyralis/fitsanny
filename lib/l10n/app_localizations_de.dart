@@ -411,6 +411,89 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get deleteGoal => 'Ziel löschen';
+
+  @override
+  String get goalWeightError =>
+      'Gib ein Gewicht von mindestens 0 kg ein. Nutze 0 kg für freies Gewicht.';
+
+  @override
+  String get goalRepsError => 'Gib die Wiederholungen als ganze Zahl ein.';
+
+  @override
+  String get goalProgressLabel => 'Fortschritt';
+
+  @override
+  String goalTargetLine(String target) {
+    return 'Ziel: $target';
+  }
+
+  @override
+  String goalLastLogged(String value, String date) {
+    return 'Zuletzt protokolliert: $value am $date';
+  }
+
+  @override
+  String goalLastLoggedNoDate(String value) {
+    return 'Zuletzt protokolliert: $value';
+  }
+
+  @override
+  String get goalNotLoggedYet => 'Noch nicht protokolliert';
+
+  @override
+  String get goalNotLoggedHint =>
+      'Protokolliere diese Übung, um hier deinen Fortschritt zu sehen.';
+
+  @override
+  String goalDeltaWeightUp(double kgs) {
+    final intl.NumberFormat kgsNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String kgsString = kgsNumberFormat.format(kgs);
+
+    return '+$kgsString kg zum letzten Mal';
+  }
+
+  @override
+  String goalDeltaWeightDown(double kgs) {
+    final intl.NumberFormat kgsNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String kgsString = kgsNumberFormat.format(kgs);
+
+    return '−$kgsString kg zum letzten Mal';
+  }
+
+  @override
+  String get goalDeltaWeightSame => 'Gleiches Gewicht wie beim letzten Mal';
+
+  @override
+  String goalDeltaRepsUp(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '+$count Wdh. zum letzten Mal',
+      one: '+$count Wdh. zum letzten Mal',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String goalDeltaRepsDown(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '−$count Wdh. zum letzten Mal',
+      one: '−$count Wdh. zum letzten Mal',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get goalDeltaRepsSame => 'Gleiche Wiederholungen wie beim letzten Mal';
+
+  @override
   String get profileTitle => 'Profil';
 
   @override
