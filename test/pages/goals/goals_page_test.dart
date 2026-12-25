@@ -1,15 +1,28 @@
 import 'package:fitsanny/bloc/exercise_name/exercise_name_cubit.dart';
 import 'package:fitsanny/bloc/goal/goal_cubit.dart';
+import 'package:fitsanny/bloc/goal/goal_detail_cubit.dart';
+import 'package:fitsanny/bloc/goal/goal_detail_state.dart';
 import 'package:fitsanny/bloc/goal/goal_state.dart';
 import 'package:fitsanny/components/form_stepper.dart';
 import 'package:fitsanny/l10n/app_localizations.dart';
 import 'package:fitsanny/model/exercise_name.dart';
 import 'package:fitsanny/model/goal.dart';
+import 'package:fitsanny/pages/goals/goal_detail_page.dart';
+import 'package:fitsanny/pages/goals/goal_form_page.dart';
 import 'package:fitsanny/pages/goals/goals_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+
+class _TestDetailCubit extends Cubit<GoalDetailState>
+    implements GoalDetailCubit {
+  _TestDetailCubit() : super(const GoalDetailLoaded());
+
+  @override
+  Future<void> load(int exerciseNameId) async {}
+}
 
 class _TestGoalCubit extends Cubit<GoalState> implements GoalCubit {
   _TestGoalCubit(List<Goal> goals) : super(GoalsLoaded(goals));
@@ -57,13 +70,40 @@ class _TestExerciseNameCubit extends Cubit<ExerciseNamesState>
   }) async {}
 }
 
-Widget _page(_TestGoalCubit goalCubit) {
+Widget _page(_TestGoalCubit goalCubit, {GoalDetailCubit? detailCubit}) {
+  final router = GoRouter(
+    routes: [
+      GoRoute(
+        path: '/',
+        builder: (context, state) => const Scaffold(body: GoalsPage()),
+      ),
+      GoRoute(
+        path: '/goals/new',
+        builder: (context, state) => const GoalFormPage(),
+      ),
+      GoRoute(
+        path: '/goals/:id',
+        builder: (context, state) => BlocProvider<GoalDetailCubit>.value(
+          value: detailCubit!,
+          child: GoalDetailPage(goalId: int.parse(state.pathParameters['id']!)),
+        ),
+        routes: [
+          GoRoute(
+            path: 'edit',
+            builder: (context, state) =>
+                GoalFormPage(goal: state.extra as Goal),
+          ),
+        ],
+      ),
+    ],
+  );
   return MultiBlocProvider(
     providers: [
       BlocProvider<GoalCubit>.value(value: goalCubit),
       BlocProvider<ExerciseNameCubit>.value(value: _TestExerciseNameCubit()),
     ],
-    child: MaterialApp(
+    child: MaterialApp.router(
+      routerConfig: router,
       localizationsDelegates: const [
         AppLocalizations.delegate,
         GlobalMaterialLocalizations.delegate,
@@ -71,7 +111,6 @@ Widget _page(_TestGoalCubit goalCubit) {
         GlobalCupertinoLocalizations.delegate,
       ],
       supportedLocales: const [Locale('en')],
-      home: const Scaffold(body: GoalsPage()),
     ),
   );
 }
@@ -80,6 +119,33 @@ const _goal = Goal(id: 1, exerciseId: 7, reps: 5, kgs: 100);
 const squatWeightGoal = Goal(id: 1, exerciseId: 7, reps: 10, kgs: 60.0);
 
 void main() {
+  group('navigation', () {
+    testWidgets('tapping a goal opens its detail page', (tester) async {
+      await tester.pumpWidget(
+        _page(_TestGoalCubit([_goal]), detailCubit: _TestDetailCubit()),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Squat'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(GoalDetailPage), findsOneWidget);
+      expect(find.byType(GoalsPage), findsNothing);
+    });
+
+    testWidgets('the add button opens the goal form as a page', (tester) async {
+      await tester.pumpWidget(_page(_TestGoalCubit([_goal])));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Add goal'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(GoalFormPage), findsOneWidget);
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text('Delete goal'), findsNothing);
+    });
+  });
+
   group('delete confirmation', () {
     testWidgets('cancelling the delete confirmation keeps the goal', (
       tester,
@@ -215,7 +281,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(goalCubit.updatedGoal, isNull);
-      expect(find.text('Enter a valid number'), findsOneWidget);
+      expect(
+        find.text('Enter a weight of 0 kg or more. Use 0 kg for free weight.'),
+        findsOneWidget,
+      );
     });
   });
 }

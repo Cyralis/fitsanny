@@ -376,4 +376,69 @@ void main() {
       expect(points.map((point) => point.volume), [480.0, 400.0]);
     },
   );
+
+  test(
+    'getRecentLoggedSets returns the last set of each log, newest first',
+    () async {
+      final benchId = await database.insert(
+        getDatabaseTable(DatabaseTablesEnum.exerciseName),
+        {'name': 'Bench Press'},
+      );
+      final squatId = await database.insert(
+        getDatabaseTable(DatabaseTablesEnum.exerciseName),
+        {'name': 'Squat'},
+      );
+      final benchExercise = await database.insert(
+        getDatabaseTable(DatabaseTablesEnum.exercise),
+        {'exercise_name_id': benchId, 'reps': 0, 'kgs': 0.0},
+      );
+      final squatExercise = await database.insert(
+        getDatabaseTable(DatabaseTablesEnum.exercise),
+        {'exercise_name_id': squatId, 'reps': 0, 'kgs': 0.0},
+      );
+      final trainingId = await database.insert(
+        getDatabaseTable(DatabaseTablesEnum.training),
+        {'title': 'Push'},
+      );
+      // Oldest first. Each log has two bench sets; the second one counts.
+      for (final entry in [
+        ('2024-06-01T10:00:00', 55.0),
+        ('2024-06-08T10:00:00', 57.5),
+        ('2024-06-15T10:00:00', 60.0),
+      ]) {
+        final logId = await database.insert(
+          getDatabaseTable(DatabaseTablesEnum.log),
+          {'training_id': trainingId, 'created_at': entry.$1},
+        );
+        for (final kgs in [entry.$2 - 5, entry.$2]) {
+          await database.insert(getDatabaseTable(DatabaseTablesEnum.set), {
+            'exercise_id': benchExercise,
+            'log_id': logId,
+            'reps': 8,
+            'kgs': kgs,
+          });
+        }
+        // Another exercise logged after the bench sets must not count.
+        await database.insert(getDatabaseTable(DatabaseTablesEnum.set), {
+          'exercise_id': squatExercise,
+          'log_id': logId,
+          'reps': 5,
+          'kgs': 100.0,
+        });
+      }
+
+      final recent = await logRepository.getRecentLoggedSets(benchId);
+
+      expect(recent.map((logged) => logged.set.kgs), [60.0, 57.5]);
+      expect(recent.first.date, DateTime(2024, 6, 15, 10));
+      expect(
+        recent.first.set,
+        (await logRepository.getLatestSetForExercise(benchId)),
+      );
+
+      final all = await logRepository.getRecentLoggedSets(benchId, limit: 5);
+      expect(all.map((logged) => logged.set.kgs), [60.0, 57.5, 55.0]);
+      expect(await logRepository.getRecentLoggedSets(9999), isEmpty);
+    },
+  );
 }
