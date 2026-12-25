@@ -1,4 +1,5 @@
 import 'package:fitsanny/bloc/database/database_create_queries.dart';
+import 'package:fitsanny/model/log.dart';
 import 'package:fitsanny/repositories/log_repository.dart';
 import 'package:fitsanny/utils/database_constants.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -107,6 +108,56 @@ void main() {
       expect(log.sets.map((set) => set.reps), [1, 2, 3]);
     }
   });
+
+  test('updateLog keeps the log visible to date queries', () async {
+    final logId = await insertLogWithSet('2024-06-10T10:00:00');
+    final existing = (await logRepository.getLogsBetween(
+      DateTime(2024, 6, 1),
+      DateTime(2024, 6, 30),
+    )).single;
+
+    await logRepository.updateLog(existing.copyWith(sets: existing.sets));
+
+    final logs = await logRepository.getLogsBetween(
+      DateTime(2024, 6, 1),
+      DateTime(2024, 6, 30),
+    );
+    expect(logs.map((log) => log.id), [logId]);
+    expect(logs.single.createdAt, DateTime(2024, 6, 10, 10));
+  });
+
+  test(
+    'updateLog never writes NULL created_at for a legacy NULL row',
+    () async {
+      final trainingId = await database.insert(
+        getDatabaseTable(DatabaseTablesEnum.training),
+        {'title': 'Legacy'},
+      );
+      final logId = await database.insert(
+        getDatabaseTable(DatabaseTablesEnum.log),
+        {'training_id': trainingId, 'created_at': null},
+      );
+      final before = DateTime.now();
+
+      await logRepository.updateLog(
+        Log(
+          id: logId,
+          trainingId: trainingId,
+          sets: const [],
+          createdAt: before,
+        ),
+      );
+
+      final row = (await database.query(
+        getDatabaseTable(DatabaseTablesEnum.log),
+        where: 'id = ?',
+        whereArgs: [logId],
+      )).single;
+      expect(row['created_at'], isNotNull);
+      final logs = await logRepository.getLogsForDay(before);
+      expect(logs.map((log) => log.id), [logId]);
+    },
+  );
 
   test(
     'getLatestSetForExercise returns set correctly linked via ExerciseName',

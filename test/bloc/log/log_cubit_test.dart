@@ -24,7 +24,9 @@ void main() {
 
     setUp(() {
       registerFallbackValue(DateTime.now());
-      registerFallbackValue(Log(id: 0, trainingId: 0, sets: []));
+      registerFallbackValue(
+        Log(id: 0, trainingId: 0, sets: [], createdAt: DateTime(2026)),
+      );
 
       logRepository = MockLogRepository();
       fileService = MockFileService();
