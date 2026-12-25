@@ -16,9 +16,16 @@ abstract final class AppRadius {
 }
 
 abstract final class AppShadows {
-  /// Color of everything that floats: menus, dialogs, the floating button.
-  static const Color soft = Color(0x5218181B);
+  /// `shadow-soft`: only for what floats above the page (open menus, dialogs,
+  /// snackbars, the floating button). Cards, bars and buttons have no shadow.
+  static const List<BoxShadow> soft = [
+    BoxShadow(color: Color(0x1F18181B), offset: Offset(0, 8), blurRadius: 24),
+  ];
 }
+
+/// Tint Material uses for its own elevation shadow on floating parts. Material
+/// cannot take [AppShadows.soft] directly, so this approximates it.
+const Color _elevationShadow = Color(0x5218181B);
 
 const Color _background = Color(0xFFF7F7F8);
 
@@ -44,7 +51,7 @@ const ColorScheme _colors = ColorScheme.light(
   outlineVariant: Color(0xFFE2E2E6),
   inverseSurface: Color(0xFF27272A),
   onInverseSurface: Color(0xFFFAFAFA),
-  shadow: AppShadows.soft,
+  shadow: _elevationShadow,
   surfaceTint: Colors.transparent,
 );
 
@@ -59,11 +66,13 @@ TextStyle _style(
   fontWeight: weight,
   height: height,
   letterSpacing: letterSpacing,
+  // Figures of equal width wherever numbers change or line up.
+  fontFeatures: const [FontFeature.tabularFigures()],
 );
 
 final TextTheme _text = TextTheme(
   headlineMedium: _style(24, FontWeight.w600, 1.3, -0.3),
-  headlineSmall: _style(22, FontWeight.w600, 1.3, -0.2),
+  headlineSmall: _style(18, FontWeight.w600, 1.35, -0.1),
   titleLarge: _style(18, FontWeight.w600, 1.35, -0.1),
   titleMedium: _style(16, FontWeight.w500, 1.5),
   bodyLarge: _style(16, FontWeight.w400, 1.5),
@@ -113,11 +122,17 @@ ThemeData _themeData = ThemeData(
     space: 1,
     thickness: 1,
   ),
-  appBarTheme: const AppBarTheme(
+  appBarTheme: AppBarTheme(
+    toolbarHeight: 56,
     backgroundColor: _background,
+    foregroundColor: _colors.onSurface,
+    surfaceTintColor: Colors.transparent,
     elevation: 0,
     scrolledUnderElevation: 0,
     centerTitle: false,
+    titleTextStyle: _text.titleLarge!.copyWith(color: _colors.onSurface),
+    iconTheme: IconThemeData(size: 22, color: _colors.onSurfaceVariant),
+    actionsIconTheme: IconThemeData(size: 22, color: _colors.onSurfaceVariant),
   ),
   cardTheme: CardThemeData(
     color: _colors.surface,
@@ -136,7 +151,16 @@ ThemeData _themeData = ThemeData(
   ),
   dialogTheme: DialogThemeData(
     backgroundColor: _colors.surface,
-    titleTextStyle: _text.titleLarge!.copyWith(color: _colors.onSurface),
+    titleTextStyle: _text.headlineSmall!.copyWith(color: _colors.onSurface),
+    contentTextStyle: _text.bodyMedium!.copyWith(color: _colors.onSurface),
+    surfaceTintColor: Colors.transparent,
+    elevation: 8,
+    actionsPadding: const EdgeInsets.fromLTRB(
+      AppSpacing.lg,
+      0,
+      AppSpacing.lg,
+      AppSpacing.lg,
+    ),
     shape: _shape(AppRadius.lg),
   ),
   datePickerTheme: DatePickerThemeData(
@@ -147,11 +171,13 @@ ThemeData _themeData = ThemeData(
     height: 68,
     elevation: 0,
     backgroundColor: _colors.surface,
+    surfaceTintColor: Colors.transparent,
+    shadowColor: Colors.transparent,
     indicatorColor: _colors.primaryContainer,
-    indicatorShape: _shape(AppRadius.md),
+    indicatorShape: const StadiumBorder(),
     iconTheme: WidgetStateProperty.resolveWith(
       (states) => IconThemeData(
-        size: 24,
+        size: 22,
         color: states.contains(WidgetState.selected)
             ? _colors.onPrimaryContainer
             : _colors.onSurfaceVariant,
@@ -200,38 +226,60 @@ ThemeData _themeData = ThemeData(
   filledButtonTheme: FilledButtonThemeData(
     style: FilledButton.styleFrom(
       minimumSize: _buttonSize,
+      iconSize: 18,
+      elevation: 0,
       textStyle: _text.labelLarge,
       shape: _shape(AppRadius.md),
     ),
   ),
   outlinedButtonTheme: OutlinedButtonThemeData(
-    style: OutlinedButton.styleFrom(
-      minimumSize: _buttonSize,
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-      backgroundColor: _colors.surface,
-      foregroundColor: _colors.onSurface,
-      textStyle: _text.labelLarge,
-      side: BorderSide(color: _colors.outline),
-      shape: _shape(AppRadius.md),
-    ),
+    style:
+        OutlinedButton.styleFrom(
+          minimumSize: _buttonSize,
+          iconSize: 18,
+          elevation: 0,
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+          backgroundColor: _colors.surface,
+          foregroundColor: _colors.onSurface,
+          textStyle: _text.labelLarge,
+          side: BorderSide(color: _colors.outline),
+          shape: _shape(AppRadius.md),
+        ).copyWith(
+          overlayColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.pressed)
+                ? _colors.surfaceContainerLow
+                : null,
+          ),
+        ),
   ),
   textButtonTheme: TextButtonThemeData(
     style: TextButton.styleFrom(
       minimumSize: _buttonSize,
+      iconSize: 18,
       textStyle: _text.labelLarge,
       shape: _shape(AppRadius.md),
     ),
   ),
   iconButtonTheme: IconButtonThemeData(
-    style: IconButton.styleFrom(shape: _shape(AppRadius.md)),
+    style: IconButton.styleFrom(
+      iconSize: 22,
+      minimumSize: const Size.square(40),
+      shape: _shape(AppRadius.md),
+    ),
   ),
   floatingActionButtonTheme: FloatingActionButtonThemeData(
     backgroundColor: _colors.primary,
     foregroundColor: _colors.onPrimary,
+    elevation: 6,
+    highlightElevation: 6,
+    sizeConstraints: BoxConstraints.tight(const Size.square(56)),
     shape: _shape(AppRadius.lg),
   ),
   snackBarTheme: SnackBarThemeData(
     behavior: SnackBarBehavior.floating,
+    backgroundColor: _colors.inverseSurface,
+    elevation: 6,
+    insetPadding: const EdgeInsets.all(AppSpacing.md),
     contentTextStyle: _text.bodyMedium!.copyWith(
       color: _colors.onInverseSurface,
     ),
@@ -240,6 +288,7 @@ ThemeData _themeData = ThemeData(
   progressIndicatorTheme: ProgressIndicatorThemeData(
     linearTrackColor: _colors.surfaceContainerHigh,
     circularTrackColor: _colors.surfaceContainerHigh,
+    borderRadius: BorderRadius.circular(AppRadius.sm),
     constraints: BoxConstraints.tight(const Size.square(28)),
   ),
 );

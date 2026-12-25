@@ -1,89 +1,185 @@
-import 'package:fitsanny/bloc/exercise_name/exercise_name_cubit.dart';
-import 'package:fitsanny/bloc/goal/goal_cubit.dart';
-import 'package:fitsanny/bloc/goal/goal_state.dart';
+import 'dart:io';
+
+import 'package:bloc_test/bloc_test.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:fitsanny/bloc/database/database_cubit.dart';
 import 'package:fitsanny/bloc/settings/settings_cubit.dart';
+import 'package:fitsanny/bloc/settings/settings_state.dart';
 import 'package:fitsanny/l10n/app_localizations.dart';
-import 'package:fitsanny/pages/goals/goals_page.dart';
 import 'package:fitsanny/pages/profile/profile_page.dart';
-import 'package:fitsanny/router.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-class _GoalCubit extends Cubit<GoalState> implements GoalCubit {
-  _GoalCubit() : super(const GoalsLoaded([]));
+class _MockDatabaseCubit extends MockCubit<DatabaseState>
+    implements DatabaseCubit {}
 
-  @override
-  Future<void> loadGoals() async {}
+class _MockSettingsCubit extends MockCubit<SettingsState>
+    implements SettingsCubit {}
 
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
+/// Stands in for the platform folder picker. Subclassing keeps the
+/// PlatformInterface token that `FilePicker.platform` verifies.
+class _FakeFilePicker extends FilePicker {
+  _FakeFilePicker(this.onGetDirectoryPath);
 
-class _ExerciseNameCubit extends Cubit<ExerciseNamesState>
-    implements ExerciseNameCubit {
-  _ExerciseNameCubit() : super(const ExerciseNamesLoaded([]));
-
-  @override
-  Future<void> loadExerciseNames() async {}
+  final Future<String?> Function() onGetDirectoryPath;
 
   @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+  Future<String?> getDirectoryPath({
+    String? dialogTitle,
+    bool lockParentWindow = false,
+    String? initialDirectory,
+  }) => onGetDirectoryPath();
 }
 
 void main() {
-  Future<void> pumpProfile(WidgetTester tester, {Locale? locale}) async {
-    final settings = SettingsCubit();
-    final goal = _GoalCubit();
-    final names = _ExerciseNameCubit();
-    addTearDown(settings.close);
-    addTearDown(goal.close);
-    addTearDown(names.close);
+  late Directory temporaryDirectory;
+  late Directory exportDirectory;
+  late String databasePath;
+  late _MockDatabaseCubit databaseCubit;
+  late _MockSettingsCubit settingsCubit;
 
-    router.go('/profile');
+  setUpAll(() {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+  });
+
+  setUp(() async {
+    temporaryDirectory = await Directory.systemTemp.createTemp(
+      'fitsanny_profile_test',
+    );
+    exportDirectory = Directory('${temporaryDirectory.path}/exports')
+      ..createSync();
+    databasePath = '${temporaryDirectory.path}/fitsanny.db';
+
+    databaseCubit = _MockDatabaseCubit();
+    when(() => databaseCubit.state).thenReturn(InitialDatabaseState());
+    when(
+      () => databaseCubit.databasePath,
+    ).thenAnswer((_) async => databasePath);
+
+    settingsCubit = _MockSettingsCubit();
+    when(
+      () => settingsCubit.state,
+    ).thenReturn(const SettingsInitial(Locale('en')));
+  });
+
+  tearDown(() async {
+    await temporaryDirectory.delete(recursive: true);
+  });
+
+  Future<void> createDatabase() async {
+    final database = await openDatabase(databasePath, singleInstance: false);
+    await database.execute('CREATE TABLE item(name TEXT)');
+    await database.insert('item', {'name': 'exported'});
+    await database.close();
+  }
+
+  Future<void> pumpProfilePage(WidgetTester tester) async {
     await tester.pumpWidget(
       MultiBlocProvider(
         providers: [
-          BlocProvider<SettingsCubit>.value(value: settings),
-          BlocProvider<GoalCubit>.value(value: goal),
-          BlocProvider<ExerciseNameCubit>.value(value: names),
+          BlocProvider<DatabaseCubit>.value(value: databaseCubit),
+          BlocProvider<SettingsCubit>.value(value: settingsCubit),
         ],
-        child: MaterialApp.router(
-          routerConfig: router,
-          locale: locale,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
+        child: MaterialApp(
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: const [Locale('en')],
+          home: const ProfilePage(),
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
   }
 
-  testWidgets('tapping the Goals row opens the Goals list', (tester) async {
-    await pumpProfile(tester);
-    expect(find.byType(ProfilePage), findsOneWidget);
-    expect(find.byType(GoalsPage), findsNothing);
+  /// Export does real file I/O (sqlite copy, file write), which does not
+  /// complete under the fake clock, so poll with real time until a SnackBar
+  /// appears.
+  Future<void> tapExportAndWaitForSnackBar(WidgetTester tester) async {
+    final l10n = AppLocalizations.of(tester.element(find.byType(ProfilePage)))!;
+    await tester.tap(find.text(l10n.exportData));
+    for (var i = 0; i < 200; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+      if (find.byType(SnackBar).evaluate().isNotEmpty) return;
+    }
+    fail('Export did not show a SnackBar');
+  }
 
-    await tester.tap(find.widgetWithText(ListTile, 'Goals'));
-    await tester.pumpAndSettle();
+  testWidgets(
+    'successful export writes a copy of the database and reports it',
+    (tester) async {
+      await tester.runAsync(createDatabase);
+      FilePicker.platform = _FakeFilePicker(() async => exportDirectory.path);
+      await pumpProfilePage(tester);
 
-    expect(find.byType(GoalsPage), findsOneWidget);
-  });
+      await tapExportAndWaitForSnackBar(tester);
 
-  testWidgets('Back from Goals returns to Profile', (tester) async {
-    await pumpProfile(tester);
-    await tester.tap(find.widgetWithText(ListTile, 'Goals'));
-    await tester.pumpAndSettle();
+      final l10n = AppLocalizations.of(
+        tester.element(find.byType(ProfilePage)),
+      )!;
+      expect(find.text(l10n.exportSaved), findsOneWidget);
 
-    router.pop();
-    await tester.pumpAndSettle();
+      final exported = exportDirectory
+          .listSync()
+          .whereType<File>()
+          .where((file) => file.path.endsWith('.db'))
+          .toList();
+      expect(exported, hasLength(1));
+      expect(
+        exported.single.uri.pathSegments.last,
+        startsWith('fitsanny_export_'),
+      );
 
-    expect(find.byType(ProfilePage), findsOneWidget);
-    expect(find.byType(GoalsPage), findsNothing);
-  });
+      final rows = await tester.runAsync(() async {
+        final database = await openReadOnlyDatabase(
+          exported.single.path,
+          singleInstance: false,
+        );
+        final result = await database.query('item');
+        await database.close();
+        return result;
+      });
+      expect(rows, [
+        {'name': 'exported'},
+      ]);
+    },
+  );
 
-  testWidgets('the Goals row label is localized', (tester) async {
-    await pumpProfile(tester, locale: const Locale('de'));
-    expect(find.widgetWithText(ListTile, 'Ziele'), findsOneWidget);
+  testWidgets('failed export shows an error and writes nothing', (
+    tester,
+  ) async {
+    await tester.runAsync(createDatabase);
+    FilePicker.platform = _FakeFilePicker(
+      () async => throw PlatformException(
+        code: 'picker_failed',
+        message: 'folder picker unavailable',
+      ),
+    );
+    await pumpProfilePage(tester);
+
+    await tapExportAndWaitForSnackBar(tester);
+
+    final l10n = AppLocalizations.of(tester.element(find.byType(ProfilePage)))!;
+    // The error wording is owned by FIT-18, so only assert that an error
+    // SnackBar is shown instead of the success message.
+    expect(find.text(l10n.exportSaved), findsNothing);
+    final snackBar = tester.widget<SnackBar>(find.byType(SnackBar));
+    final content = snackBar.content as Text;
+    expect(content.data, isNotEmpty);
+    expect(content.data, isNot(l10n.exportSaved));
+
+    expect(exportDirectory.listSync(), isEmpty);
   });
 }

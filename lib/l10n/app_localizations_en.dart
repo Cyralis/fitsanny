@@ -173,6 +173,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get logTooltip => 'Log';
 
   @override
+  String get startLogTooltip => 'Start log';
+
+  @override
   String get goalsTooltip => 'Goals';
 
   @override
@@ -403,6 +406,89 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get deleteGoal => 'Delete goal';
+
+  @override
+  String get goalWeightError =>
+      'Enter a weight of 0 kg or more. Use 0 kg for free weight.';
+
+  @override
+  String get goalRepsError => 'Enter the reps as a whole number.';
+
+  @override
+  String get goalProgressLabel => 'Progress';
+
+  @override
+  String goalTargetLine(String target) {
+    return 'Target: $target';
+  }
+
+  @override
+  String goalLastLogged(String value, String date) {
+    return 'Last logged: $value on $date';
+  }
+
+  @override
+  String goalLastLoggedNoDate(String value) {
+    return 'Last logged: $value';
+  }
+
+  @override
+  String get goalNotLoggedYet => 'Not logged yet';
+
+  @override
+  String get goalNotLoggedHint =>
+      'Log this exercise to see your progress here.';
+
+  @override
+  String goalDeltaWeightUp(double kgs) {
+    final intl.NumberFormat kgsNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String kgsString = kgsNumberFormat.format(kgs);
+
+    return '+$kgsString kg vs last time';
+  }
+
+  @override
+  String goalDeltaWeightDown(double kgs) {
+    final intl.NumberFormat kgsNumberFormat = intl.NumberFormat.decimalPattern(
+      localeName,
+    );
+    final String kgsString = kgsNumberFormat.format(kgs);
+
+    return '−$kgsString kg vs last time';
+  }
+
+  @override
+  String get goalDeltaWeightSame => 'Same weight as last time';
+
+  @override
+  String goalDeltaRepsUp(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '+$count reps vs last time',
+      one: '+$count rep vs last time',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String goalDeltaRepsDown(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '−$count reps vs last time',
+      one: '−$count rep vs last time',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get goalDeltaRepsSame => 'Same reps as last time';
+
+  @override
   String get profileTitle => 'Profile';
 
   @override
@@ -424,7 +510,5 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exportSaved => 'Database export saved';
 
   @override
-  String exportFailed(String message) {
-    return 'Export failed: $message';
-  }
+  String get exportFailed => 'Export failed. Please try again.';
 }

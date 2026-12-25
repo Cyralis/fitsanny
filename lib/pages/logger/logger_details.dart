@@ -74,7 +74,11 @@ class _LoggerDetailsState extends State<LoggerDetails> {
 
     if (mounted) {
       setState(() {
-        log = Log(trainingId: training.id!, sets: newSets);
+        log = Log(
+          trainingId: training.id!,
+          sets: newSets,
+          createdAt: DateTime.now(),
+        );
         isLoading = false;
       });
     }

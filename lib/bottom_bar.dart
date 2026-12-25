@@ -1,9 +1,11 @@
-import 'dart:math' as math;
-
 import 'package:fitsanny/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+
+/// Where the centre Start log button leads: the log start flow, where a
+/// training is chosen before a new log opens.
+const startLogLocation = '/log';
 
 class AppBottomBar extends StatelessWidget {
   const AppBottomBar({super.key, required this.location});
@@ -14,7 +16,8 @@ class AppBottomBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final tabs = [
+    // Index 2 is the centre Start log button: it is an action, not a tab.
+    final tabs = <(String, String, IconData, IconData)?>[
       ('/home', l10n.homeTooltip, Icons.home_outlined, Icons.home),
       (
         '/calendar',
@@ -22,6 +25,7 @@ class AppBottomBar extends StatelessWidget {
         Icons.calendar_month_outlined,
         Icons.calendar_month,
       ),
+      null,
       (
         '/training',
         l10n.trainingTooltip,
@@ -29,8 +33,12 @@ class AppBottomBar extends StatelessWidget {
         Icons.fitness_center,
       ),
       ('/log', l10n.logTooltip, Icons.edit_note_outlined, Icons.edit_note),
-      ('/goals', l10n.goalsTooltip, Icons.flag_outlined, Icons.flag),
     ];
+    // Pages without a tab (e.g. Goals) select the centre slot, which never
+    // renders a selected state.
+    final selected = tabs.indexWhere(
+      (tab) => tab != null && location.startsWith(tab.$1),
+    );
     return DecoratedBox(
       position: DecorationPosition.foreground,
       decoration: BoxDecoration(
@@ -39,22 +47,49 @@ class AppBottomBar extends StatelessWidget {
         ),
       ),
       child: NavigationBar(
-        selectedIndex: math.max(
-          0,
-          tabs.indexWhere((tab) => location.startsWith(tab.$1)),
-        ),
+        selectedIndex: selected < 0 ? 2 : selected,
         onDestinationSelected: (index) {
           HapticFeedback.selectionClick();
-          context.go(tabs[index].$1);
+          context.go(tabs[index]!.$1);
         },
         destinations: [
-          for (final (_, label, icon, selectedIcon) in tabs)
-            NavigationDestination(
-              label: label,
-              icon: Icon(icon),
-              selectedIcon: Icon(selectedIcon),
-            ),
+          for (final tab in tabs)
+            if (tab == null)
+              _StartLogButton(label: l10n.startLogTooltip)
+            else
+              NavigationDestination(
+                label: tab.$2,
+                icon: Icon(tab.$3),
+                selectedIcon: Icon(tab.$4),
+              ),
         ],
+      ),
+    );
+  }
+}
+
+class _StartLogButton extends StatelessWidget {
+  const _StartLogButton({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    // Raised a little above the other items, as in the design. Kept inside
+    // the bar's bounds so the whole circle stays tappable.
+    return Center(
+      child: Transform.translate(
+        offset: const Offset(0, -8),
+        child: IconButton.filled(
+          tooltip: label,
+          iconSize: 28,
+          constraints: const BoxConstraints.tightFor(width: 64, height: 64),
+          onPressed: () {
+            HapticFeedback.mediumImpact();
+            context.go(startLogLocation);
+          },
+          icon: const Icon(Icons.add),
+        ),
       ),
     );
   }

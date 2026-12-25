@@ -1,4 +1,11 @@
+import 'package:fitsanny/bloc/database/database_cubit.dart';
+import 'package:fitsanny/bloc/goal/goal_detail_cubit.dart';
+import 'package:fitsanny/model/goal.dart';
+import 'package:fitsanny/pages/goals/goal_detail_page.dart';
+import 'package:fitsanny/pages/goals/goal_form_page.dart';
 import 'package:fitsanny/pages/goals/goals_page.dart';
+import 'package:fitsanny/repositories/log_repository.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:fitsanny/pages/profile/profile_page.dart';
 import 'package:fitsanny/pages/home/home.dart';
 import 'package:fitsanny/pages/calendar/calendar_page.dart';
@@ -107,6 +114,27 @@ final _router = GoRouter(
       ],
     ),
     GoRoute(path: '/profile', builder: (context, state) => const ProfilePage()),
+    // Full-screen pages: no shell app bar or bottom bar. '/goals/new' comes
+    // before '/goals/:id' so "new" is not read as an id.
+    GoRoute(
+      path: '/goals/new',
+      builder: (context, state) => const GoalFormPage(),
+    ),
+    GoRoute(
+      path: '/goals/:id',
+      builder: (context, state) => BlocProvider<GoalDetailCubit>(
+        create: (context) => GoalDetailCubit(
+          LogRepository(context.read<DatabaseCubit>().database!),
+        ),
+        child: GoalDetailPage(goalId: int.parse(state.pathParameters['id']!)),
+      ),
+      routes: [
+        GoRoute(
+          path: 'edit',
+          builder: (context, state) => GoalFormPage(goal: state.extra as Goal),
+        ),
+      ],
+    ),
   ],
 );
 
