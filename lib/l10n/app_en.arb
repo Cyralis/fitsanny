@@ -282,5 +282,75 @@
         "type": "String"
       }
     }
-  }
+  },
+  "homeUpNext": "Up next",
+  "homeLastDone": "last done {date}",
+  "@homeLastDone": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "homeNotDoneYet": "not done yet",
+  "homeExercisePreview": "{names} and {count, plural, one{1 more} other{{count} more}}",
+  "@homeExercisePreview": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeChooseAnotherTraining": "Choose another training",
+  "homeSinceLastTime": "Since last time",
+  "homeVolumeLabel": "Volume · {training}, {date}",
+  "@homeVolumeLabel": {
+    "placeholders": {
+      "training": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "homeHeaviestSetLabel": "Heaviest set · {exercise}",
+  "@homeHeaviestSetLabel": {
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      }
+    }
+  },
+  "homeDeltaVsLastTime": "{delta} kg vs last time",
+  "@homeDeltaVsLastTime": {
+    "placeholders": {
+      "delta": {
+        "type": "String"
+      }
+    }
+  },
+  "homeDeltaSameAsLastTime": "Same as last time",
+  "homeGoalsTitle": "Goals",
+  "homeSeeAll": "See all",
+  "homeGoalDeltaKg": "{delta} kg in 30 days",
+  "@homeGoalDeltaKg": {
+    "placeholders": {
+      "delta": {
+        "type": "String"
+      }
+    }
+  },
+  "homeGoalDeltaReps": "{delta} reps in 30 days",
+  "@homeGoalDeltaReps": {
+    "placeholders": {
+      "delta": {
+        "type": "String"
+      }
+    }
+  },
+  "homeGoalDeltaSame": "Same as 30 days ago"
 }

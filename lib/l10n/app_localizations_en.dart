@@ -427,4 +427,69 @@ class AppLocalizationsEn extends AppLocalizations {
   String exportFailed(String message) {
     return 'Export failed: $message';
   }
+
+  @override
+  String get homeUpNext => 'Up next';
+
+  @override
+  String homeLastDone(String date) {
+    return 'last done $date';
+  }
+
+  @override
+  String get homeNotDoneYet => 'not done yet';
+
+  @override
+  String homeExercisePreview(String names, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count more',
+      one: '1 more',
+    );
+    return '$names and $_temp0';
+  }
+
+  @override
+  String get homeChooseAnotherTraining => 'Choose another training';
+
+  @override
+  String get homeSinceLastTime => 'Since last time';
+
+  @override
+  String homeVolumeLabel(String training, String date) {
+    return 'Volume · $training, $date';
+  }
+
+  @override
+  String homeHeaviestSetLabel(String exercise) {
+    return 'Heaviest set · $exercise';
+  }
+
+  @override
+  String homeDeltaVsLastTime(String delta) {
+    return '$delta kg vs last time';
+  }
+
+  @override
+  String get homeDeltaSameAsLastTime => 'Same as last time';
+
+  @override
+  String get homeGoalsTitle => 'Goals';
+
+  @override
+  String get homeSeeAll => 'See all';
+
+  @override
+  String homeGoalDeltaKg(String delta) {
+    return '$delta kg in 30 days';
+  }
+
+  @override
+  String homeGoalDeltaReps(String delta) {
+    return '$delta reps in 30 days';
+  }
+
+  @override
+  String get homeGoalDeltaSame => 'Same as 30 days ago';
 }
