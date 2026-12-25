@@ -1,10 +1,13 @@
 import 'package:fitsanny/bloc/log/log_cubit.dart';
 import 'package:fitsanny/l10n/app_localizations.dart';
 import 'package:fitsanny/model/exercise.dart';
+import 'package:fitsanny/model/log.dart';
+import 'package:fitsanny/model/set.dart';
 import 'package:fitsanny/model/training.dart';
 import 'package:fitsanny/pages/logger/logger_cubit.dart';
 import 'package:fitsanny/pages/logger/logger_details.dart';
 import 'package:fitsanny/pages/logger/logger_dock.dart';
+import 'package:fitsanny/pages/logger/logger_set_row.dart';
 import 'package:fitsanny/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -174,6 +177,99 @@ void main() {
     await tester.tap(find.text('Discard'));
     await tester.pumpAndSettle();
     expect(find.text('Open log'), findsOneWidget);
+  });
+
+  testWidgets('the Undo snackbar does not outlive the screen', (tester) async {
+    await _pumpLog(tester, clock: DateTime.now);
+
+    await tester.tap(find.text('+ Set'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SnackBar), findsOneWidget);
+
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Open log'), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
+  });
+
+  testWidgets('removing a set in an edited log keeps the discard count right', (
+    tester,
+  ) async {
+    var now = DateTime(2026, 12, 25, 12);
+    DateTime clock() => now = now.add(const Duration(seconds: 1));
+    final logCubit = FakeLogCubit(LogInitial());
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MultiBlocProvider(
+        providers: [
+          BlocProvider<LoggerCubit>.value(
+            value: FakeLoggerCubit(ChosenTraining(training: _training())),
+          ),
+          BlocProvider<LogCubit>.value(value: logCubit),
+        ],
+        child: MaterialApp(
+          theme: appTheme,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => LoggerDetails(
+                      now: clock,
+                      logToEdit: Log(
+                        id: 1,
+                        trainingId: 1,
+                        sets: [
+                          for (var i = 0; i < 3; i++)
+                            Set(exerciseId: 1, reps: 5, kgs: 20),
+                        ],
+                        createdAt: DateTime(2026),
+                      ),
+                    ),
+                  ),
+                ),
+                child: const Text('Open log'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open log'));
+    await tester.pumpAndSettle();
+
+    // Set 1 is marked as not logged and removed: the saved sets 2 and 3 are
+    // sets 1 and 2 now.
+    await tester.tap(find.byType(LoggerSetRow).at(0));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mark as not logged'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove set 1'));
+    await tester.pumpAndSettle();
+    expect(find.byType(LoggerSetRow), findsNWidgets(2));
+
+    // A set added and logged now is the only one the screen would lose.
+    await tester.tap(find.text('+ Set'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Log set 3'));
+    await tester.pumpAndSettle();
+    expect(_loggedCount(tester), 3);
+
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Discard this log?'), findsOneWidget);
+    expect(
+      find.text(
+        '1 logged set will be lost. Keep logging to continue where you left '
+        'off.',
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('Save in the app bar saves without asking', (tester) async {

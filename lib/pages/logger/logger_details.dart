@@ -117,9 +117,22 @@ class _LoggerDetailsState extends State<LoggerDetails> {
     }
   }
 
+  /// Kept for [dispose]: the messenger belongs to the app, and the context
+  /// is no place to look it up once this screen is gone.
+  ScaffoldMessengerState? _messenger;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _messenger = ScaffoldMessenger.of(context);
+  }
+
   @override
   void dispose() {
     _beatTimer?.cancel();
+    // An Undo that outlives the screen would do nothing.
+    _undoSerial++;
+    if (_undoBar != null) _messenger?.hideCurrentSnackBar();
     super.dispose();
   }
 
@@ -553,22 +566,37 @@ class _LoggerDetailsState extends State<LoggerDetails> {
     if (discard == true && mounted) Navigator.pop(context);
   }
 
-  /// The set Undo of the snackbar on screen adds, if it is an add.
+  /// The set Undo of the snackbar on screen adds, if it is an add. Cleared
+  /// when that snackbar closes, however it does.
   String? _undoAddKey;
 
+  /// The Undo snackbar on screen, and which [_showUndo] call made it.
+  ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _undoBar;
+  int _undoSerial = 0;
+
   void _hideUndo() {
+    _undoSerial++; // an Undo still waiting for its frame is dropped
     _undoAddKey = null;
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    if (_undoBar != null) _messenger?.hideCurrentSnackBar();
   }
 
   /// A snackbar with Undo for 5 s, above the dock and never over Log set.
-  void _showUndo(String message, VoidCallback onUndo) {
-    final dock = (_dockBox.currentContext?.findRenderObject() as RenderBox?)
-        ?.size
-        .height;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
+  /// [addKey] is the set it undoes, when it is an add.
+  ///
+  /// The dock changes height with the change the snackbar reports (the last
+  /// Log set becomes Save log, and + Set turns it back), so the dock is
+  /// measured after the next frame, not now.
+  void _showUndo(String message, VoidCallback onUndo, {String? addKey}) {
+    final serial = ++_undoSerial;
+    _undoAddKey = addKey;
+    final messenger = _messenger;
+    messenger?.hideCurrentSnackBar();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || serial != _undoSerial || messenger == null) return;
+      final dock = (_dockBox.currentContext?.findRenderObject() as RenderBox?)
+          ?.size
+          .height;
+      final bar = messenger.showSnackBar(
         SnackBar(
           content: Text(message),
           behavior: SnackBarBehavior.floating,
@@ -585,6 +613,15 @@ class _LoggerDetailsState extends State<LoggerDetails> {
           ),
         ),
       );
+      _undoBar = bar;
+      bar.closed.then((_) {
+        if (identical(_undoBar, bar)) _undoBar = null;
+        // A newer Undo owns [_undoAddKey] by now.
+        if (serial == _undoSerial) _undoAddKey = null;
+      });
+    });
+    // Without a frame there is no post-frame callback.
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   /// Does [key] belong to [exerciseId]? Keys are `<id>_<n>`, or
@@ -606,9 +643,13 @@ class _LoggerDetailsState extends State<LoggerDetails> {
 
     final logged = _logged.map(shift).toList();
     final touched = _touched.map(shift).toList();
+    final saved = _alreadySaved.map(shift).toList();
     _logged
       ..clear()
       ..addAll(logged);
+    _alreadySaved
+      ..clear()
+      ..addAll(saved);
     _touched
       ..clear()
       ..addAll(touched);
@@ -632,7 +673,7 @@ class _LoggerDetailsState extends State<LoggerDetails> {
 
   /// Takes set [index] of an exercise out and returns what Undo needs.
   /// The sets after it move up: their keys follow.
-  ({Set set, bool touchedKgs, bool touchedReps}) _dropSet(
+  ({Set set, bool touchedKgs, bool touchedReps, bool wasSaved}) _dropSet(
     int exerciseId,
     int index,
   ) {
@@ -641,23 +682,30 @@ class _LoggerDetailsState extends State<LoggerDetails> {
     final removed = log!.sets[position];
     final touchedKgs = _touched.contains('kgs_$key');
     final touchedReps = _touched.contains('reps_$key');
+    final wasSaved = _alreadySaved.contains(key);
     setState(() {
       log = log!.copyWith(sets: [...log!.sets]..removeAt(position));
       _logged.remove(key);
+      _alreadySaved.remove(key);
       _touched
         ..remove('kgs_$key')
         ..remove('reps_$key');
       if (_selected == key) _selected = null;
       _shiftKeys(exerciseId, index + 1, -1);
     });
-    return (set: removed, touchedKgs: touchedKgs, touchedReps: touchedReps);
+    return (
+      set: removed,
+      touchedKgs: touchedKgs,
+      touchedReps: touchedReps,
+      wasSaved: wasSaved,
+    );
   }
 
   /// Puts a set back where it was, with the values it had.
   void _restoreSet(
     int exerciseId,
     int index,
-    ({Set set, bool touchedKgs, bool touchedReps}) dropped,
+    ({Set set, bool touchedKgs, bool touchedReps, bool wasSaved}) dropped,
   ) {
     final position = _position(exerciseId, index);
     setState(() {
@@ -666,12 +714,12 @@ class _LoggerDetailsState extends State<LoggerDetails> {
       final key = _key(exerciseId, index);
       if (dropped.touchedKgs) _touched.add('kgs_$key');
       if (dropped.touchedReps) _touched.add('reps_$key');
+      if (dropped.wasSaved) _alreadySaved.add(key);
     });
   }
 
   void _removeSet(int exerciseId, int index, String exerciseName) {
     final dropped = _dropSet(exerciseId, index);
-    _undoAddKey = null;
     _showUndo(
       AppLocalizations.of(context)!.setRemovedFrom(index + 1, exerciseName),
       () {
@@ -714,8 +762,8 @@ class _LoggerDetailsState extends State<LoggerDetails> {
           _dropSet(exerciseId, index);
         }
       },
+      addKey: key,
     );
-    _undoAddKey = key;
   }
 
   @override

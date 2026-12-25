@@ -948,6 +948,34 @@ void main() {
     expect(_rows(tester), hasLength(3));
   });
 
+  testWidgets('+ Set after the last Log set puts the snackbar above the '
+      'taller dock', (tester) async {
+    await _pumpNewLog(tester, _legs(), const Size(400, 800));
+    for (final n in [1, 2]) {
+      await tester.tap(find.text('Log set $n'));
+      await tester.pumpAndSettle();
+    }
+    // Every set is logged: the dock is Save log, with no steppers.
+    expect(find.text('Save log'), findsOneWidget);
+    final shortDock = tester.getSize(find.byType(LoggerDock)).height;
+
+    await tester.tap(find.text('+ Set'));
+    await tester.pumpAndSettle();
+
+    // The new set is not logged: the dock is Log set 3 again, and taller.
+    expect(find.text('Log set 3'), findsOneWidget);
+    expect(
+      tester.getSize(find.byType(LoggerDock)).height,
+      greaterThan(shortDock),
+    );
+    expect(find.text('Set 3 added to Squat'), findsOneWidget);
+    final dockTop = tester.getTopLeft(find.byType(LoggerDock)).dy;
+    expect(
+      tester.getBottomLeft(find.text('Set 3 added to Squat')).dy,
+      lessThanOrEqualTo(dockTop),
+    );
+  });
+
   testWidgets('removing a set that carried values leaves no stale caption', (
     tester,
   ) async {
